@@ -23,8 +23,7 @@ PR 本文と、コード中の日本語コメントに当たる。
 .claude/skills/jp-writing/      文書の組み立てと文の書き方の規範。リンクを調べるスクリプトを同梱
 .claude/skills/mermaid-diagram/ Mermaid 図を描くかの判断と、幅・形の基準
 .claude/agents/jp-proofreader.md  日本語の表現を直す校正役
-.claude/agents/md-reviewer.md   文書の組み立てを点検する役
-docs/ops/doc-style.md           リポに置く理由、リポ固有に決めること、校正役と点検役を呼ぶ決まり
+docs/ops/doc-style.md           リポに置く理由、リポ固有に決めること、校正役を呼ぶ決まり
 ```
 
 ## guards — 公開経路を塞ぐ
