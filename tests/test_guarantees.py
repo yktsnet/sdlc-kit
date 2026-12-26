@@ -77,6 +77,22 @@ class GuaranteesTest(unittest.TestCase):
         self.assertIn("| IDs survive a \\| restart. | `restart` |", out)
         self.assertNotIn("a sample in a document", out)
 
+    def test_list_names_parameterized_and_escaped_js_tests(self):
+        self.write("app.test.ts", """// Guarantee: Every route is served.
+it.each(ROUTES)("serves %s", (route) => {});
+
+// Guarantee: Every row is served.
+it.each([["a", 1], ["b", f(2)]])('serves row %s', (row) => {});
+
+// Guarantee: A missing address is unknown.
+it("treats it as \\"unknown\\" without throwing", () => {});
+""")
+        code, out = self.run_script("list")
+        self.assertEqual(code, 0)
+        self.assertIn("| Every route is served. | `serves %s` |", out)
+        self.assertIn("| Every row is served. | `serves row %s` |", out)
+        self.assertIn('| A missing address is unknown. | `treats it as "unknown" without throwing` |', out)
+
     def test_check_fails_until_the_list_is_written(self):
         self.assertEqual(self.run_script("list", "--check")[0], 1)
         self.run_script("list", "--write")
