@@ -105,6 +105,11 @@ class GuaranteesTest(unittest.TestCase):
         (self.root / "app_test.go").unlink()
         self.assertIn("IDs are unique.", self.run_script("changed", "main")[1])
 
+    def test_changed_reports_a_skip_added_above_the_comment(self):
+        for first in ("# Guarantee: Totals include tax.", "# Guarantee: Empty orders are refused."):
+            self.write("test_app.py", PY_TESTS.replace(first, f"@skip\n{first}"))
+            self.assertIn(first.split(": ")[1], self.run_script("changed", "main")[1])
+
     def test_changed_ignores_moves_and_additions(self):
         self.git("mv", "test_app.py", "test_moved.py")
         self.write("test_new.py", "# Guarantee: New one.\ndef test_new():\n    pass\n")
@@ -131,6 +136,24 @@ class GuaranteesTest(unittest.TestCase):
         self.edit("test_app.py", "include tax", "exclude tax")
         self.edit("app_test.go", "// Guarantee: IDs are unique.\n", "")
         self.assertEqual(self.run_script("match", stdin=section)[0], 0)
+
+    def test_match_reads_only_the_guarantees(self):
+        section = "\n".join([
+            "- 新たに宣言する保証:",
+            "  - `IDs are unique.`",
+            "    - `ID` は重ならない",
+            "",
+            "詳細を書く。",
+            "- `app.py` に関数を足す",
+            "  - `helper` を使う",
+        ])
+        self.assertEqual(self.run_script("match", stdin=section)[0], 0)
+
+    def test_match_reports_a_guarantee_it_cannot_compare(self):
+        section = "- 新たに宣言する保証:\n  - `IDs are unique.`\n  - Orders are kept."
+        code, out = self.run_script("match", stdin=section)
+        self.assertEqual(code, 1)
+        self.assertIn("cannot be compared: Orders are kept.", out)
 
     def test_match_accepts_none_but_not_a_missing_section(self):
         self.assertEqual(self.run_script("match", stdin="保証: なし（文書だけの変更）")[0], 0)
