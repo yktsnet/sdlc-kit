@@ -23,7 +23,6 @@ tools: Bash, Read, Grep, Glob
 - `gh issue view {N}` で読む Issue（`対象`・`目的`・`内容`・`対象外`・`仮定`・`確認`・保証節・詳細）。`gh` は読み取りにだけ使う
 - リポの `CLAUDE.md` の「静的チェック」「検証手段」
 - `git diff --name-only main...HEAD` と `git diff main...HEAD`
-- リポに `docs/guarantees/` があれば、その差分
 
 ## 確かめること
 
@@ -50,7 +49,15 @@ Issue の `確認` を1件ずつ、真だと示す出力を自分で取る。リ
 
 保証節の保証ごとに、対応するテストを読み、そのテストが保証の文言どおりの振る舞いを固定しているかを見る。
 テストの名前ではなく、入力と照合の中身で判断する。保証より弱いこと（件数だけ見て値を見ない、など）しか
-確かめていなければ「否」とする。台帳の記載に変更が出る Issue なら、`docs/guarantees/` の該当するファイルが同じブランチで直っているかも見る。
+確かめていなければ「否」とする。
+
+`.claude/scripts/guarantees.py` があれば、次も見る。
+
+- `gh issue view {N} --json body --jq .body | python3 .claude/scripts/guarantees.py match` と
+  `python3 .claude/scripts/guarantees.py changed main` を自分で流す。`changed` に出た保証が「変える保証」「廃止する保証」に
+  無く、テストの中身が変わっているなら「否」とする
+- 差分が fixture・helper に触れていれば、それを使う `Guarantee:` 付きのテストが弱くなっていないかを読む
+- 保証の文に訳が添えてあれば、意味が合っているかを見る。食い違えば「否」とする
 
 ### 目的
 

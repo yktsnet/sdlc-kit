@@ -19,9 +19,16 @@ disable-model-invocation: true
      - 操作役がヘッドレスのブラウザで再現できない操作は道順に入れず、手順9の `Check:` で user に頼む
      - user に見せる状態のデータは、道順の前に入れておく。user に URL やコマンドで作らせない
 4. Issue の「確認」項目と、リポ CLAUDE.md の「静的チェック / 検証手段」に従い提出前確認を行う。コードを読んで caller・import の整合性も確認する。実行系・デプロイ系コマンド（rebuild / deploy / 本番起動）は実行しない
-5. Issue の保証節が保証台帳 `docs/guarantees/` の記載に影響する場合（新保証・変更・廃止）、テストと同じ PR 内で台帳の該当するファイルの表を、`docs/guarantees/README.md` の運用に従って更新する。台帳の更新漏れは実装未完了として扱う
-6. 日本語の `.md` を書き換えたなら、`jp-proofreader` に校正させる。新しい `.md` を作ったか見出しを足した・消した・動かしたなら、`md-reviewer` も並べて呼ぶ。渡すものと、直しと指摘の扱いは `docs/ops/doc-style.md` の「別のコンテキストで校正と点検を受ける」に従う。そのあと `git add {変更したファイル}` し、`git diff --name-only --cached` が Issue の「対象」フィールドと完全に一致することを確認する（保証台帳を更新した場合はそれも対象に含まれていること）。一致しなければ実装に戻る
-7. コミットする（保証台帳を更新した場合は同じコミットに含める）。メッセージ本文に報告を入れる（手順11で PR 本文の下敷きにする）。一時ファイルは作らず、heredoc で標準入力から渡して1コマンドに収めること:
+5. `.claude/scripts/guarantees.py` があれば、保証節の文をそのままテストの直前の `Guarantee:` コメントに写し（変える・廃止するものは直す・消す）、次を流す。使い方は `docs/ops/phase-guarantee.md`「スクリプトで確かめること」にある
+   ```bash
+   python3 .claude/scripts/guarantees.py list --write
+   gh issue view {N} --json body --jq .body | python3 .claude/scripts/guarantees.py match
+   python3 .claude/scripts/guarantees.py changed
+   ```
+   - `match` が食い違いを出したら、コメントを保証節に合わせる。保証節のほうを変えたいなら、user の承認を受け直す
+   - `changed` に出た保証のうち、保証節の「変える保証」「廃止する保証」に無いものは、手を止めて user に聞く
+6. 日本語の `.md` を書き換えたなら、`jp-proofreader` に校正させる。新しい `.md` を作ったか見出しを足した・消した・動かしたなら、`md-reviewer` も並べて呼ぶ。渡すものと、直しと指摘の扱いは `docs/ops/doc-style.md` の「別のコンテキストで校正と点検を受ける」に従う。そのあと `git add {変更したファイル}` し、`git diff --name-only --cached` が Issue の「対象」フィールドと完全に一致することを確認する。一致しなければ実装に戻る
+7. コミットする。メッセージ本文に報告を入れる（手順11で PR 本文の下敷きにする）。一時ファイルは作らず、heredoc で標準入力から渡して1コマンドに収めること:
    ```
    git commit -F - <<'EOF'
    {type}: {タイトル}

@@ -135,18 +135,17 @@ docs/ops/phase-mvp.md         足場として扱う理由、畳み方、次の�
 
 ## phase-guarantee — リリース後の駆動文書
 
-公開面の保証を `docs/guarantees/` に固定し、各保証をテストが継続検証する。保証の宣言は
-user が承認し、テストの実装は実行者が書く。
+公開面の保証を、それを守るテストの直前の `Guarantee:` コメントに書く。一覧はコメントから書き出し、既存の保証に
+触れた差分はスクリプトが拾う。保証の宣言は user が承認し、テストの実装は実行者が書く。
 
 既存リポに後から敷く用途で単独で入れてよい。
 
 ```text
-.claude/skills/guarantee-audit/   初版の敷き方、乖離チェック、書式のサンプル
-docs/ops/phase-guarantee.md       何を載せるか、追従のしかた、取り込んだあとにやること
+.claude/scripts/guarantees.py     一覧の書き出し、承認した文との照合、既存の保証に触れた差分の検出
+docs/ops/phase-guarantee.md       何を載せるか、保証節の書き方、取り込んだあとにやること
 ```
 
-入れる前に読む: [guarantee-audit](phase-guarantee/.claude/skills/guarantee-audit/SKILL.md) /
-[phase-guarantee.md](phase-guarantee/docs/ops/phase-guarantee.md)
+入れる前に読む: [phase-guarantee.md](phase-guarantee/docs/ops/phase-guarantee.md)
 
 ## daily-report — 日報
 
