@@ -51,7 +51,7 @@ tools: Bash, Read, Grep, Glob
 
 `.claude/scripts/guarantees.py` があれば、次も見る。
 
-- `git log main..HEAD --format=%B | python3 .claude/scripts/guarantees.py match` と
+- `git log main..HEAD --grep='^## 保証' -1 --format=%B | python3 .claude/scripts/guarantees.py match`（最新の宣言だけを渡す）と
   `python3 .claude/scripts/guarantees.py changed main` を自分で流す。`changed` に出た保証が「変える保証」「廃止する保証」に
   無く、テストの中身が変わっているなら「否」とする
 - 差分が fixture・helper に触れていれば、それを使う `Guarantee:` 付きのテストが弱くなっていないかを読む

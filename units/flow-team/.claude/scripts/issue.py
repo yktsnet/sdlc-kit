@@ -47,9 +47,10 @@ def field(body, name):
 
 
 def declared_files(body):
-    text = field(body, "対象").replace("（", "(").replace("）", ")").replace("、", ",")
-    text = re.sub(r"\([^)]*\)", "", text)
-    parts = (re.sub(r"^\s*[-*] ", "", p).strip(" \t`") for p in re.split(r"[,\n]", text))
+    # Drop the notes such as （新規） but keep parentheses inside a path, as in app/(auth)/page.tsx
+    text = re.sub(r"（[^）]*）|\s\([^)]*\)", "", field(body, "対象"))
+    parts = (re.sub(r"^\s*[-*] ", "", p) for p in re.split(r"[,、\n]", text))
+    parts = (re.sub(r"\([^()/]*\)$", "", p.strip()).strip(" \t`") for p in parts)
     return {p for p in parts if p}
 
 
