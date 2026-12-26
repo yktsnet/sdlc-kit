@@ -93,6 +93,28 @@ it("treats it as \\"unknown\\" without throwing", () => {});
         self.assertIn("| Every row is served. | `serves row %s` |", out)
         self.assertIn('| A missing address is unknown. | `treats it as "unknown" without throwing` |', out)
 
+    def test_list_names_csharp_tests(self):
+        self.write("AppTests.cs", """public class AppTests
+{
+    // Guarantee: Zero is free.
+    [Fact]
+    public void Tax_Zero_ReturnsZero()
+    {
+    }
+
+    // Guarantee: Tax is truncated.
+    [Theory]
+    [InlineData(19, 1)]
+    public async Task Tax_Truncates(decimal subTotal, decimal expected)
+    {
+    }
+}
+""")
+        code, out = self.run_script("list")
+        self.assertEqual(code, 0)
+        self.assertIn("| Zero is free. | `Tax_Zero_ReturnsZero` |", out)
+        self.assertIn("| Tax is truncated. | `Tax_Truncates` |", out)
+
     def test_check_fails_until_the_list_is_written(self):
         self.assertEqual(self.run_script("list", "--check")[0], 1)
         self.run_script("list", "--write")
