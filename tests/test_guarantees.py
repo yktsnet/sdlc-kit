@@ -1,0 +1,167 @@
+"""Run the distributed guarantees.py against throwaway repositories."""
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+SCRIPT = Path(__file__).resolve().parent.parent / "units/phase-guarantee/.claude/scripts/guarantees.py"
+ENV = {
+    **os.environ,
+    "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull,
+    "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.com",
+    "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.com",
+}
+PY_TESTS = """import app
+
+# Guarantee: Totals include tax.
+@case(1)
+def test_total(
+    rate,
+):
+    assert app.total(100) == 110
+
+
+# Guarantee: Empty orders are refused.
+# Guarantee: A refused order is not saved.
+def test_empty():
+    assert app.save([]) is None
+"""
+GO_TESTS = """package app
+
+// Guarantee: IDs are unique.
+func TestID(t *testing.T) {
+	// Guarantee: IDs survive a | restart.
+	t.Run("restart", func(t *testing.T) { check(t) })
+}
+"""
+
+
+class GuaranteesTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.git("init", "-q", "-b", "main")
+        self.write("test_app.py", PY_TESTS)
+        self.write("app_test.go", GO_TESTS)
+        self.write("README.md", "# Guarantee: a sample in a document\n")
+        self.git("add", ".")
+        self.git("commit", "-qm", "base")
+        self.git("switch", "-qc", "work")
+
+    def git(self, *args):
+        subprocess.run(["git", "-C", str(self.root), *args], env=ENV, check=True, capture_output=True)
+
+    def write(self, name, text):
+        (self.root / name).write_text(text)
+
+    def edit(self, name, old, new):
+        text = (self.root / name).read_text()
+        self.assertIn(old, text)
+        self.write(name, text.replace(old, new))
+
+    def run_script(self, *args, stdin=""):
+        done = subprocess.run([sys.executable, str(SCRIPT), *args], cwd=self.root, env=ENV, input=stdin,
+                              capture_output=True, text=True)
+        return done.returncode, done.stdout + done.stderr
+
+    def test_list_names_the_test_behind_each_guarantee(self):
+        code, out = self.run_script("list")
+        self.assertEqual(code, 0)
+        self.assertIn("| Totals include tax. | `test_total` |", out)
+        self.assertIn("| Empty orders are refused. | `test_empty` |", out)
+        self.assertIn("| A refused order is not saved. | `test_empty` |", out)
+        self.assertIn("| IDs are unique. | `TestID` |", out)
+        self.assertIn("| IDs survive a \\| restart. | `restart` |", out)
+        self.assertNotIn("a sample in a document", out)
+
+    def test_check_fails_until_the_list_is_written(self):
+        self.assertEqual(self.run_script("list", "--check")[0], 1)
+        self.run_script("list", "--write")
+        self.assertEqual(self.run_script("list", "--check")[0], 0)
+        self.edit("test_app.py", "Totals include tax.", "Totals exclude tax.")
+        self.assertEqual(self.run_script("list", "--check")[0], 1)
+
+    def test_changed_reports_an_edited_expectation(self):
+        self.edit("test_app.py", "== 110", "== 100")
+        code, out = self.run_script("changed", "main")
+        self.assertEqual(code, 1)
+        self.assertIn("test changed: test_app.py test_total\n  Totals include tax.", out)
+        self.assertNotIn("Empty orders", out)
+
+    def test_changed_reports_wrapped_arguments(self):
+        self.edit("test_app.py", "    rate,\n", "    rate=0,\n")
+        self.assertIn("Totals include tax.", self.run_script("changed", "main")[1])
+
+    def test_changed_reports_a_removed_comment(self):
+        self.edit("app_test.go", "// Guarantee: IDs are unique.\n", "")
+        code, out = self.run_script("changed", "main")
+        self.assertEqual(code, 1)
+        self.assertIn("guarantee gone or reworded: app_test.go TestID\n  IDs are unique.", out)
+
+    def test_changed_reports_a_deleted_file(self):
+        (self.root / "app_test.go").unlink()
+        self.assertIn("IDs are unique.", self.run_script("changed", "main")[1])
+
+    def test_changed_reports_a_skip_added_above_the_comment(self):
+        for first in ("# Guarantee: Totals include tax.", "# Guarantee: Empty orders are refused."):
+            self.write("test_app.py", PY_TESTS.replace(first, f"@skip\n{first}"))
+            self.assertIn(first.split(": ")[1], self.run_script("changed", "main")[1])
+
+    def test_changed_ignores_moves_and_additions(self):
+        self.git("mv", "test_app.py", "test_moved.py")
+        self.write("test_new.py", "# Guarantee: New one.\ndef test_new():\n    pass\n")
+        code, out = self.run_script("changed", "main")
+        self.assertEqual((code, out), (0, ""))
+
+    def test_match(self):
+        section = "\n".join([
+            "### 保証",
+            "- 新たに宣言する保証:",
+            "  - `New one.`",
+            "    - 新しい約束",
+            "- 変える保証:",
+            "  - `Totals include tax.` → `Totals exclude tax.`",
+            "- 廃止する保証:",
+            "  - `IDs are unique.`",
+        ])
+        code, out = self.run_script("match", stdin=section)
+        self.assertEqual(code, 1)
+        for line in ("no such comment: New one.", "no such comment: Totals exclude tax.",
+                     "still present: Totals include tax.", "still present: IDs are unique."):
+            self.assertIn(line, out)
+        self.write("test_new.py", "# Guarantee: New one.\ndef test_new():\n    pass\n")
+        self.edit("test_app.py", "include tax", "exclude tax")
+        self.edit("app_test.go", "// Guarantee: IDs are unique.\n", "")
+        self.assertEqual(self.run_script("match", stdin=section)[0], 0)
+
+    def test_match_reads_only_the_guarantees(self):
+        section = "\n".join([
+            "- 新たに宣言する保証:",
+            "  - `IDs are unique.`",
+            "    - `ID` は重ならない",
+            "",
+            "詳細を書く。",
+            "- `app.py` に関数を足す",
+            "  - `helper` を使う",
+        ])
+        self.assertEqual(self.run_script("match", stdin=section)[0], 0)
+
+    def test_match_reports_a_guarantee_it_cannot_compare(self):
+        section = "- 新たに宣言する保証:\n  - `IDs are unique.`\n  - Orders are kept."
+        code, out = self.run_script("match", stdin=section)
+        self.assertEqual(code, 1)
+        self.assertIn("cannot be compared: Orders are kept.", out)
+
+    def test_match_accepts_none_but_not_a_missing_section(self):
+        self.assertEqual(self.run_script("match", stdin="保証: なし（文書だけの変更）")[0], 0)
+        self.assertEqual(self.run_script("match", stdin="## 内容\nfoo")[0], 1)
+
+    def test_an_unknown_base_is_an_error_not_a_pass(self):
+        self.assertEqual(self.run_script("changed", "no-such-branch")[0], 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

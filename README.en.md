@@ -11,7 +11,7 @@ Documents in this repository linked from this page are in Japanese. External art
 | Without the conventions | With the conventions |
 |---|---|
 | Everyone asks differently, and output never looks the same | Output keeps its shape when the person changes |
-| Why it was built that way and what was checked stay in one person's head | Agreements and checks stay in the repository as issues, PRs and the guarantee ledger |
+| Why it was built that way and what was checked stay in one person's head | Agreements and checks stay in the repository as issues, PRs and guarantees |
 | The agent checks its own work and lets its mistakes through | A verifier in a separate context checks against the agreed promises only |
 | Only documents and human attention keep pushes and merges away from main | Hooks block them, and a person presses merge |
 
@@ -32,7 +32,7 @@ Only three things become conventions: the ones an agent cannot get past on its o
 | Principle | What becomes a convention | Main units |
 |---|---|---|
 | **Do not let points that need human judgment drop** | Approving guarantees, declaring completion criteria, merging | Workflows, `guards` |
-| **Keep things beyond the session** | Driving documents, issues, the guarantee ledger | Driving documents, workflows |
+| **Keep things beyond the session** | Driving documents, issues, guarantees | Driving documents, workflows |
 | **Stay consistent when the person changes** | Writing style, branch and PR handling, where things go, daily reports | `doc-style`, `branch-pr`, `daily-report` |
 
 Output in a consistent shape shows differences between people as differences in substance rather than format, so it also becomes material for measuring where each person stands. The reasons behind the three, and how the places for records are divided, are in [docs/design-philosophy.md](docs/design-philosophy.md).
@@ -115,7 +115,7 @@ flowchart TD
     CU --> Q4
     T & SO --> Q4{Released?}
     Q4 -->|not yet| MVP["phase-mvp<br/>PLAN.md・JUDGE.md"]
-    Q4 -->|yes| G["phase-guarantee<br/>docs/guarantees/"]
+    Q4 -->|yes| G["phase-guarantee<br/>Guarantee: comments"]
 ```
 
 - **Workflows**: In this README, `flow-solo` is called solo, `flow-team` is team, and `flow-team` with `flow-client` on top is client. Client builds on team even when one person develops. Differences and signals for switching are in [docs/task-flows.md](docs/task-flows.md)

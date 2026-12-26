@@ -23,7 +23,6 @@ tools: Bash, Read, Grep, Glob
   宣言を書き直したコミットがあれば、新しいほうを基準にする
 - リポの `CLAUDE.md` の「静的チェック」「検証手段」
 - `git diff --name-only main...HEAD` と `git diff main...HEAD`
-- リポに `docs/guarantees/` があれば、その差分
 
 ## 確かめること
 
@@ -49,7 +48,14 @@ tools: Bash, Read, Grep, Glob
 
 宣言の保証ごとに、対応するテストを読み、そのテストが保証の文言どおりの振る舞いを固定しているかを見る。
 テストの名前ではなく、入力と照合の中身で判断する。保証より弱いことしか確かめていなければ「否」とする。
-台帳の記載に変更が出るなら、`docs/guarantees/` の該当するファイルが同じブランチで直っているかも見る。
+
+`.claude/scripts/guarantees.py` があれば、次も見る。
+
+- `git log main..HEAD --grep='^## 保証' -1 --format=%B | python3 .claude/scripts/guarantees.py match`（最新の宣言だけを渡す）と
+  `python3 .claude/scripts/guarantees.py changed main` を自分で流す。`changed` に出た保証が「変える保証」「廃止する保証」に
+  無く、テストの中身が変わっているなら「否」とする
+- 差分が fixture・helper に触れていれば、それを使う `Guarantee:` 付きのテストが弱くなっていないかを読む
+- 保証の文に訳が添えてあれば、意味が合っているかを見る。食い違えば「否」とする
 
 ### 範囲
 
