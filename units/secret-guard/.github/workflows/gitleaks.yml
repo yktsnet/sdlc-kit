@@ -1,5 +1,5 @@
-# 秘密情報が push されていないかを gitleaks で調べる（docs/ops/secret-guard.md）。
-# gitleaks-action は組織のアカウントではライセンスが要るので、本体を直接取ってきて動かす
+# Check with gitleaks that no secrets have been pushed (docs/ops/secret-guard.md).
+# gitleaks-action needs a license on organization accounts, so fetch and run the binary directly
 name: gitleaks
 
 on:
@@ -33,8 +33,8 @@ jobs:
           EVENT: ${{ github.event_name }}
           BEFORE: ${{ github.event.before }}
         run: |
-          # PR ではマージ用のコミットが取り出されるので、1つ目の親（main 側）から先が PR で入るものになる。
-          # main への push は前回の先頭から先を見る。前回が無い（全ゼロ）ときは履歴全体を見る
+          # A PR checks out the merge commit, so what follows the first parent (main side) is what the PR adds.
+          # A push to main scans from the previous head. With no previous head (all zeros), scan all history
           range=""
           if [ "$EVENT" = pull_request ]; then
             range="HEAD^1..HEAD"

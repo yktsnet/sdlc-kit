@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# PreToolUse hook (Bash): 実行者が自分の変更を自分で公開に載せる経路を塞ぐ。
-#   - main / master への push
-#   - PR のマージ（gh pr merge）
-#   - 保護ブランチへの force push
-# 拒否と同時に正しい経路（レビューへ渡す・user がマージする）を返す。
+# PreToolUse hook (Bash): block the paths by which an implementer publishes their own changes.
+#   - push to main / master
+#   - merging a PR (gh pr merge)
+#   - force push to a protected branch
+# Each denial also returns the correct path (hand off to review; the user merges).
 set -u
 
 input=$(cat)
@@ -21,7 +21,7 @@ for k in sys.argv[1].split("."):
 print(d if isinstance(d, str) else "")
 ' "${1#.}"
   else
-    # jq も python3 も無い環境では遮断できない。素通りさせず止める。
+    # Without jq or python3 nothing can be judged. Stop instead of letting it through.
     printf 'NO_PARSER'
   fi
 }
@@ -29,7 +29,7 @@ print(d if isinstance(d, str) else "")
 cmd=$(json_get '.tool_input.command')
 
 if [ "$cmd" = "NO_PARSER" ]; then
-  echo "no-push-to-main.sh: jq または python3 が必要です。導入するまで push 系コマンドは通しません。" >&2
+  echo "no-push-to-main.sh: jq or python3 is required. Push commands are blocked until one is installed." >&2
   exit 2
 fi
 
@@ -42,25 +42,25 @@ EOF
   exit 0
 }
 
-# git push で main / master を直接指す、または現在ブランチが main のまま push する
+# git push that names main / master, or a push while the current branch is main
 if printf '%s' "$cmd" | grep -Eq '(^|[;&|]|&&)[[:space:]]*(sudo[[:space:]]+)?git[[:space:]]+([^;&|]*[[:space:]])?push'; then
   if printf '%s' "$cmd" | grep -Eq '(^|[[:space:]:])(main|master)([[:space:]]|$)'; then
-    deny "main / master への直接 push は行わない。変更は作業ブランチに置き、PR を通して user がマージする。すでに main 上で作業してしまった場合は、作業ブランチを切り直してからやり直すこと。"
+    deny "Do not push directly to main / master. Put changes on a working branch; the user merges them through a PR. If you already worked on main, create a working branch and redo it from there."
   fi
   if printf '%s' "$cmd" | grep -Eq '(--force([^-]|$)|-f([[:space:]]|$)|--force-with-lease)'; then
-    deny "force push は行わない。履歴を書き換えたい場合は理由を添えて user に依頼すること。"
+    deny "Do not force push. To rewrite history, ask the user and give the reason."
   fi
   current=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo "")
   case "$current" in
     main|master)
-      deny "現在のブランチが ${current} である。main / master から push しない。作業ブランチを切り、PR を通して user がマージする。"
+      deny "The current branch is ${current}. Do not push from main / master. Create a working branch; the user merges through a PR."
       ;;
   esac
 fi
 
-# PR のマージは user が押す
+# Only the user merges PRs
 if printf '%s' "$cmd" | grep -Eq '(^|[;&|]|&&)[[:space:]]*gh[[:space:]]+pr[[:space:]]+merge'; then
-  deny "PR のマージは user が行う。実装者はレビューへ渡すところまでで止まること（引き渡し手順は docs/ops/workflow.md）。"
+  deny "The user merges PRs. The implementer must stop after handing off to review (handoff steps: docs/ops/workflow.md)."
 fi
 
 exit 0

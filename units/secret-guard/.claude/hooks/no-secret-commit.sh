@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# PreToolUse hook (Bash): Claude が秘密情報をコミット・push するのを止める。
-# 何を探し、なぜ git と python3 だけで動かすかは docs/ops/secret-guard.md にある。
+# PreToolUse hook (Bash): stop Claude from committing or pushing secrets.
+# What it looks for, and why it needs only git and python3: docs/ops/secret-guard.md.
 set -u
 
 input=$(cat)
 
 if ! command -v python3 >/dev/null 2>&1; then
-  # 判定できないまま素通りさせると防壁の意味が無くなるので、commit と push だけを止める
+  # Letting things through unjudged would defeat the guard, so block only commit and push
   case "$input" in
     *"git commit"*|*"git push"*|*"git -C"*)
-      printf '%s\n' '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"no-secret-commit.sh: python3 が必要です。導入するまで commit と push は通しません。"}}'
+      printf '%s\n' '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"no-secret-commit.sh: python3 is required. commit and push are blocked until it is installed."}}'
       ;;
   esac
   exit 0
@@ -26,7 +26,7 @@ d = json.load(sys.stdin)
 cmd = d.get("tool_input", {}).get("command", "")
 cwd = d.get("cwd") or os.environ.get("CLAUDE_PROJECT_DIR") or "."
 
-# heredoc の本文はコマンドではなくデータなので外す。コミットメッセージに git push と書いただけで走らせないため
+# Drop heredoc bodies: they are data, not commands. Writing git push in a commit message must not trigger this
 lines, delim, strip = [], None, False
 for line in cmd.split("\n"):
     if delim is not None:
@@ -48,26 +48,26 @@ for s in segs:
             targets.append((kind, os.path.join(cwd, m.group(3)) if m.group(3) else cwd))
 if not targets:
     sys.exit(0)
-# 同じコマンドの中で git add してからコミットする形では、フックの時点ではまだステージされていない。
-# そのときだけ、追跡していないファイルもコミットされうるものとして見る
+# When one command runs git add and then commits, nothing is staged yet when the hook runs.
+# Only then, treat untracked files as possibly committed too
 adds = any(add.match(s) for s in segs)
 
 def git(where, *args):
     r = subprocess.run(["git", "-C", where, *args], capture_output=True)
     return r.stdout.decode("utf-8", "replace") if r.returncode == 0 else None
 
-# .env.example などは、値を入れずに鍵の名前だけを見せるためにコミットするものなので止めない
+# Allow .env.example etc.: they are committed to show key names without values
 bad_name = re.compile(r"(^|/)(\.env(\.(?!example$|sample$|template$)[^/]+)?|id_(rsa|dsa|ecdsa|ed25519)|[^/]+\.(pem|key|p12|pfx|jks|keystore))$")
 rules = [
-    ("秘密鍵", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")),
-    ("AWS のアクセスキー", re.compile(r"\b(AKIA|ASIA)[0-9A-Z]{16}\b")),
-    ("GitHub のトークン", re.compile(r"\b(gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{22,})")),
-    ("Slack のトークン", re.compile(r"\bxox[abprs]-[A-Za-z0-9-]{10,}")),
-    ("Google の API キー", re.compile(r"\bAIza[0-9A-Za-z_-]{35}")),
-    ("API キー（sk-）", re.compile(r"\bsk-(ant-|proj-)?[A-Za-z0-9_-]{32,}")),
-    ("Stripe のキー", re.compile(r"\b[sr]k_live_[0-9A-Za-z]{24,}")),
-    # 値を直書きした代入だけを拾う。${...}・<...>・環境変数からの読み出しは値ではないので外す
-    ("パスワード・トークンの直書き", re.compile(r"(?i)(password|passwd|secret|api[_-]?key|access[_-]?key|auth[_-]?token)[\"\x27]?\s*[:=]\s*[\"\x27][^\"\x27\s$<{]{8,}[\"\x27]")),
+    ("Private key", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")),
+    ("AWS access key", re.compile(r"\b(AKIA|ASIA)[0-9A-Z]{16}\b")),
+    ("GitHub token", re.compile(r"\b(gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{22,})")),
+    ("Slack token", re.compile(r"\bxox[abprs]-[A-Za-z0-9-]{10,}")),
+    ("Google API key", re.compile(r"\bAIza[0-9A-Za-z_-]{35}")),
+    ("API key (sk-)", re.compile(r"\bsk-(ant-|proj-)?[A-Za-z0-9_-]{32,}")),
+    ("Stripe key", re.compile(r"\b[sr]k_live_[0-9A-Za-z]{24,}")),
+    # Catch only assignments with a literal value. ${...}, <...> and environment reads are not values
+    ("Hardcoded password or token", re.compile(r"(?i)(password|passwd|secret|api[_-]?key|access[_-]?key|auth[_-]?token)[\"\x27]?\s*[:=]\s*[\"\x27][^\"\x27\s$<{]{8,}[\"\x27]")),
 ]
 
 found = []
@@ -122,12 +122,12 @@ for kind, where in dict.fromkeys(targets):
                 for i, t in enumerate(data.decode("utf-8", "replace").split("\n"), 1):
                     scan_text(f, i, t)
     else:
-        # どのブランチを送るかは引数の形がさまざまなので、まだリモートに無いコミットをすべて見る
+        # The arguments naming the pushed branch take many forms, so scan every commit not yet on a remote
         scan_patch(git(where, "log", "-p", "--no-color", "--no-ext-diff", "--format=", "--branches", "--not", "--remotes") or "")
         names += (git(where, "log", "--name-only", "--diff-filter=AMR", "--format=", "--branches", "--not", "--remotes") or "").split("\n")
     for f in dict.fromkeys(names):
         if f and bad_name.search(f):
-            found.append(f"{f} 秘密を置くファイル名")
+            found.append(f"{f} file name used for secrets")
 
 if found:
     print("D")
@@ -136,17 +136,17 @@ if found:
 ' 2>/dev/null)
 status=$?
 
-# 読めなかったときは通さない。判定できないまま素通りさせると防壁の意味が無くなる。
+# Block when the input cannot be read. Letting it through unjudged would defeat the guard.
 if [ $status -ne 0 ]; then
   case "$input" in
-    *"git commit"*|*"git push"*|*"git -C"*) deny "フックが入力を解釈できなかった。秘密情報が含まれていないか判定できないため通さない。" ;;
+    *"git commit"*|*"git push"*|*"git -C"*) deny "The hook could not parse the input. Blocked because it cannot tell whether secrets are included." ;;
     *) exit 0 ;;
   esac
 fi
 [ -z "$verdict" ] && exit 0
 
-deny "秘密情報らしいものが、コミットか push の対象に含まれている。値は表示しない。
+deny "What looks like a secret is included in what would be committed or pushed. Values are not shown.
 ${verdict#D
 }
-秘密なら、ファイルを .gitignore に入れるか、値を環境変数へ移す。すでに使った値なら無効にして作り直す。
-誤検知なら、その行に gitleaks:allow と書き添えるか、人が判断してコミットする（docs/ops/secret-guard.md）。"
+If it is a secret, add the file to .gitignore or move the value to an environment variable. If the value was already used, revoke it and create a new one.
+If it is a false positive, add gitleaks:allow to that line, or let a person decide and commit it (docs/ops/secret-guard.md)."

@@ -1,6 +1,6 @@
 # sdlc-kit
 
-AI エージェントと開発を回す型を、取り込み単位として配るリポジトリ。何を配るかは `README.md`、
-単位ごとの中身と足し方は `units/README.md` にある。
+A repository that distributes patterns for developing with AI agents, as adoptable units. `README.md`
+says what is distributed; `units/README.md` has each unit's contents and how to add it.
 
-フェーズ: **Issueドリブン期**。
+Phase: **Issueドリブン期**.

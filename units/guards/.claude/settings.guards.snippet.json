@@ -15,7 +15,7 @@
             "type": "command",
             "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/no-push-to-main.sh",
             "timeout": 10,
-            "statusMessage": "公開経路を検査中"
+            "statusMessage": "Checking publish paths"
           }
         ]
       }
