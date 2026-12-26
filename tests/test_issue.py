@@ -57,7 +57,7 @@ class IssueTest(unittest.TestCase):
 
     def commit(self, name, text):
         path = self.repo / name
-        path.parent.mkdir(exist_ok=True)
+        path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text)
         self.git("add", ".")
         self.git("commit", "-qm", name)
@@ -95,6 +95,12 @@ class IssueTest(unittest.TestCase):
     def test_scope_reads_a_bullet_list(self):
         self.issue(5, "対象:\n- `app.py`\n- docs/使い方.md (新規)\n目的: x")
         self.finish_work()
+        self.assertEqual(self.run_script("scope", "5"), (0, ""))
+
+    def test_scope_keeps_parentheses_in_a_path(self):
+        self.issue(5, "対象: `app/(auth)/page.tsx` (新規、画面), app.py(直す)")
+        self.commit("app.py", "2\n")
+        self.commit("app/(auth)/page.tsx", "x\n")
         self.assertEqual(self.run_script("scope", "5"), (0, ""))
 
     def test_scope_reports_what_is_missing(self):
