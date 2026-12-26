@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# SessionStart hook: ブランチの状態を点検する。
-# main へマージ済みのローカルブランチを消し、居残りと切り忘れを報告する。
-# 消すのはローカルだけ。リモートを消すと他の担当者の作業コピーにも及ぶので報告に留める。
+# SessionStart hook: check the state of branches.
+# Delete local branches merged into main; report leftover branches and missing new ones.
+# Delete local only. Deleting remotes would affect other people's working copies, so just report.
 set -u
 
 cd "${CLAUDE_PROJECT_DIR:-.}" || exit 0
 git rev-parse --git-dir >/dev/null 2>&1 || exit 0
 
-# ネットワークが無くても落とさない。origin/main が古いときは掃除を見送るだけ。
+# Do not fail without network. A stale origin/main only means the cleanup is skipped.
 timeout 15 git fetch --prune --quiet origin >/dev/null 2>&1
 
 current=$(git branch --show-current)
@@ -24,16 +24,16 @@ if git rev-parse --verify --quiet origin/main >/dev/null; then
       deleted+=("$b")
     fi
   done < <(git branch --merged origin/main --format='%(refname:short)')
-  [ ${#deleted[@]} -gt 0 ] && lines+=("マージ済みのローカルブランチを削除した: ${deleted[*]}")
+  [ ${#deleted[@]} -gt 0 ] && lines+=("Deleted merged local branches: ${deleted[*]}")
 
-  # 切ったばかりの今日のブランチは main と同一なので、居残りとは区別する。
+  # A branch just created today is identical to main, so do not treat it as a leftover.
   case "$current" in day/"$today"*) fresh=1 ;; *) fresh=0 ;; esac
   if [ "$current" != "main" ] && [ "$fresh" = 0 ] \
     && git merge-base --is-ancestor "$current" origin/main 2>/dev/null; then
-    lines+=("いま居る $current は main にマージ済み。次の作業に入る前に main へ戻り、必要なら新しいブランチを切る。")
+    lines+=("The current branch $current is already merged into main. Before the next task, go back to main and create a new branch if needed.")
   fi
 
-  # delete-merged-branch.yml の取りこぼし（マージ前に閉じた PR 等）だけが残る。
+  # Only what delete-merged-branch.yml missed remains (e.g. PRs closed without merging).
   if command -v gh >/dev/null 2>&1; then
     stale=()
     while read -r ref; do
@@ -48,7 +48,7 @@ if git rev-parse --verify --quiet origin/main >/dev/null; then
       for b in "${stale[@]}"; do
         printf '%s\n' "$open_prs" | grep -qxF "$b" || orphan+=("$b")
       done
-      [ ${#orphan[@]} -gt 0 ] && lines+=("main に入ったまま残っているリモートブランチがある: ${orphan[*]}（git push origin --delete で消す。実行前に user へ確認する）")
+      [ ${#orphan[@]} -gt 0 ] && lines+=("Remote branches already in main still remain: ${orphan[*]} (delete with git push origin --delete; confirm with the user first)")
     fi
   fi
 fi
@@ -56,13 +56,13 @@ fi
 case "$current" in
   day/"$today"*) ;;
   day/*)
-    lines+=("いま居る $current は今日（$today）のブランチではない。day ブランチは日をまたがない。今日の分は main から day/$today を切る。")
+    lines+=("The current branch $current is not the branch for today ($today). A day branch does not carry over to another day. For today, create day/$today from main.")
     ;;
   main)
-    lines+=("いま居るのは main。完了条件を決めて進める変更なら作業ブランチを、その日の文書整備や細かい直しなら day/$today を切る。")
+    lines+=("You are on main. For a change with defined completion criteria, create a working branch; for doc upkeep or small fixes of the day, create day/$today.")
     ;;
 esac
 
 [ ${#lines[@]} -eq 0 ] && exit 0
-printf 'ブランチ点検:\n'
+printf 'Branch check:\n'
 printf -- '- %s\n' "${lines[@]}"

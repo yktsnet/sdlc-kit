@@ -89,7 +89,7 @@ private リポジトリでは、Actions の実行時間が、アカウントに�
    ```bash
    d=$(mktemp -d) && git -C "$d" init -q && printf 'AKIA%s\n' ABCDEFGHIJKLMNOP > "$d/leak.txt"
    printf '{"cwd":"%s","tool_input":{"command":"git add leak.txt && git commit -m x"}}' "$d" | .claude/hooks/no-secret-commit.sh
-   # → "permissionDecision":"deny" を含む JSON に leak.txt:1 AWS のアクセスキー と出れば正しい
+   # → "permissionDecision":"deny" を含む JSON に leak.txt:1 AWS access key と出れば正しい
 
    rm "$d/leak.txt" && echo ok > "$d/ok.txt"
    printf '{"cwd":"%s","tool_input":{"command":"git add ok.txt && git commit -m x"}}' "$d" | .claude/hooks/no-secret-commit.sh; echo "exit=$?"
