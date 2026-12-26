@@ -85,6 +85,7 @@ docs/ops/workflow.md          一周の流れ、乗り換える合図、取り�
 .claude/skills/issue-draft/   相談者が Issue を設計して起票する。本文の型を同梱
 .claude/skills/issue-work/    実行者が Issue に基づき実装し、確認を受けて PR を出す
 .claude/skills/rework-review/ 相談者がマージ済みの PR の待ちと手戻りを束ね、繰り返す原因を Issue にする
+.claude/scripts/issue.py       着手の条件、対象との一致、PR を出す条件を確かめる
 .claude/agents/issue-verifier.md  実行者のコミットを Issue だけを基準に確かめる確認者
 .claude/agents/screen-operator.md  画面をたどって見えたものと画面写真を返す操作役
 docs/ops/roles.md             三役と確認者の境界、分業を緩める3経路
