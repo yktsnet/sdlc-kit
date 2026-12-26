@@ -57,6 +57,8 @@ git branch --merged main | grep -vE '^\*|^\s*main$' | xargs -r git branch -d
 `-d` を使う（`-D` ではない）。拒否されたものが出たら、消さずに報告する。
 
 セッション開始時には `.claude/hooks/branch-check.sh` が同じ掃除をし、残った状態を報告する。
+squash でマージしたブランチは `-d` では消えないので、フックが `gh` でマージ済みの PR を調べ、PR の head に
+含まれるブランチだけを消す。PR のあとにコミットを足したブランチは残る。
 
 **リモートはマージ時に自動で消える。** `.github/workflows/delete-merged-branch.yml` が
 `pull_request` の `closed` を受け、マージされた PR の head ブランチを削除する。マージ前に
