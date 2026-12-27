@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# PreToolUse hook (Bash): block the paths by which an implementer publishes their own changes.
+# PreToolUse hook (Bash): block the ways an implementer can publish their own changes.
 #   - push to main / master
 #   - force push
 #   - merging a PR (gh pr merge)
-# Each denial also returns the correct path (hand off to review; the user merges).
+# Each denial also says what to do instead (hand off to review; the user merges).
 # The command is split into words, so a commit message or a PR option that only mentions main is not a push to it.
 set -u
 
 if ! command -v python3 >/dev/null 2>&1; then
-  # Without python3 nothing can be judged. Stop what looks like publishing instead of letting it through.
+  # Without python3 nothing can be judged, so block anything that looks like publishing.
   input=$(cat)
   case "$input" in
     *push*|*merge*)
