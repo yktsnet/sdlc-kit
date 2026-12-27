@@ -1,160 +1,162 @@
-[🇯🇵 日本語](README.md) | [🇬🇧 English](README.en.md)
+[🇬🇧 English](README.md) | [🇯🇵 日本語](README.ja.md)
 
 # sdlc-kit
 
-本リポジトリは AI エージェント（Claude Code）と開発するための型（ワークフロー・安全機構・文書規範）を、既存のリポジトリへコピーで取り込める単位として配る。1人がうまく回した進め方を、チームの誰もが使えるようにする。
+This repository distributes conventions for developing with AI agents (Claude Code) — workflows, safeguards and documentation standards — as units you copy into an existing repository. It lets a whole team use a way of working that went well for one person.
 
-この型は1人の開発環境 [dotfiles-public](https://github.com/yktsnet/dotfiles-public) で回してきた進め方から、チームのリポジトリへ持ち込める分を切り出したものである。この型で揃った成果物と記録を読み、採用・育成・評価に使う部分は [mgmt-kit](https://github.com/yktsnet/mgmt-kit) が受け持つ。
+These conventions are the parts that carry over to team repositories, cut out from the practices developed in one person's environment, [dotfiles-public](https://github.com/yktsnet/dotfiles-public). The part that reads the output and records these conventions produce, and uses them for hiring, growth and reviews, is [mgmt-kit](https://github.com/yktsnet/mgmt-kit).
 
-| 型が無いと | 型を入れると |
+Documents in this repository linked from this page are in Japanese. External articles are marked individually.
+
+| Without the conventions | With the conventions |
 |---|---|
-| 頼み方が人ごとに違い、成果物の形が揃わない | 担当が替わっても、同じ形の成果物が出る |
-| なぜそう作ったか、何を確かめたかが、作業した人の頭にしか残らない | 合意と確認の記録が Issue・PR・保証としてリポジトリに残る |
-| エージェントが自分の実装を自分で確かめ、誤りごと通す | 別のコンテキストの確認者が、約束だけを基準に確かめる |
-| main への push やマージを止めるのが、文書と人の注意だけ | フックが止め、マージは人が押す |
+| Everyone asks differently, and output never looks the same | Output keeps its shape when the person changes |
+| Why it was built that way and what was checked stay in one person's head | Agreements and checks stay in the repository as issues, PRs and guarantees |
+| The agent checks its own work and lets its mistakes through | A verifier in a separate context checks against the agreed promises only |
+| Only documents and human attention keep pushes and merges away from main | Hooks block them, and a person presses merge |
 
 ## Why
 
-エージェントを走らせると、ボトルネックはコード生成から**検証**と**意図伝達**へ移る。
+Once agents are running, the bottleneck moves from writing code to **verification** and **conveying intent**.
 
-検証では書かれたものを信じてよいかを確かめることに時間がかかる。エージェントは自信を持ったまま間違え、放っておけば誤りも破壊的な操作もそのまま通す。意図伝達では依頼に書かれていない条件をエージェントが推論で埋め、動くものを仕上げてしまう。動くので、空白があったことに気づきにくい。
+Verification is the time spent deciding whether what was written can be trusted. Agents make mistakes while staying confident, and left alone they let both errors and destructive operations through. Conveying intent breaks down because the agent fills unstated conditions by inference and finishes something that works. Because it works, nobody notices there was a gap.
 
-しかも「何を約束したか」「誰が承認したか」「何を確かめて完了としたか」はコードに残らない。1人なら頭の中で足りるが、作る人が増えると共有できず、依頼主がいれば答えを待つ問いまで追うことになる。1人でも、数か月後に読み返す自分は別の読み手である。
+On top of that, "what was promised", "who approved it" and "what was checked before calling it done" never make it into the code. One person can keep that in their head, but once more people build, it cannot be shared, and with a client you also have to track questions waiting on their answers. Even working alone, the you who rereads it months later is a different reader.
 
-そこで本キットは合意と検証の軌跡をリポジトリ内に残す置き場と手順を、誰と作るか（1人・チーム・依頼主あり）に合わせて選べる形で配る。
+So this kit distributes places and procedures for keeping the trail of agreement and verification inside the repository, in forms you choose by who you build with (alone, as a team, or with a client).
 
 ## Principles
 
-型にするのは、エージェントが自力で越えられない次の3つだけである。コードを書く、変更点を要約するといった作業は、その場で頼めば足りる。
+Only three things become conventions: the ones an agent cannot get past on its own. Writing code or summarizing a change is something you can simply ask for in the moment.
 
-| 原則 | 型にするもの | 主な単位 |
+| Principle | What becomes a convention | Main units |
 |---|---|---|
-| **人が判断すべき点を落とさせない** | 保証の承認、完了条件の宣言、マージ | 作業フロー、`guards` |
-| **セッションを越えて残す** | 駆動文書、Issue、保証 | 駆動文書、作業フロー |
-| **担当者が替わっても揃う** | 文体、ブランチと PR の扱い、置き場の規則、日報 | `doc-style`、`branch-pr`、`daily-report` |
+| **Do not let points that need human judgment drop** | Approving guarantees, declaring completion criteria, merging | Workflows, `guards` |
+| **Keep things beyond the session** | Driving documents, issues, guarantees | Driving documents, workflows |
+| **Stay consistent when the person changes** | Writing style, branch and PR handling, where things go, daily reports | `doc-style`, `branch-pr`, `daily-report` |
 
-揃った成果物は、人ごとの差を書式ではなく中身の差として見せるので、現在地を測る材料にもなる。3つの理由と、置き場の分け方は [docs/design-philosophy.md](docs/design-philosophy.md) にある。
+Output in a consistent shape shows differences between people as differences in substance rather than format, so it also becomes material for measuring where each person stands. The reasons behind the three, and how the places for records are divided, are in [docs/design-philosophy.md](docs/design-philosophy.md).
 
 ## How it works
 
-文中の **user** は役名で、何を作るかを決め、保証を承認し、マージを押す人を指す。チームで作る場合は、user のほかに Issue を設計するエージェント（**相談者**）と、Issue に基づいて実装するエージェント（**実行者**）を分ける（[roles.md](units/flow-team/docs/ops/roles.md)）。1人で作る場合は、user と同じセッションで作るエージェント（**実装者**）だけが加わる。
+**user** in this README is a role name: the person who decides what to build, approves guarantees and presses merge. When building as a team, besides the user there is an agent that designs issues (the **consultant**) and an agent that implements from an issue (the **executor**), kept separate ([roles.md](units/flow-team/docs/ops/roles.md)). When building alone, only an agent working in the same session as the user (the **implementer**) joins.
 
-どの作業フローでも、変更1本は次の形で main に入る。
+In every workflow, one change reaches main like this.
 
 ```mermaid
 flowchart TD
-    A([🤖 エージェント]) -->|書く| D[/"📋 約束<br/>保証・完了条件"/]
-    U([👤 user]) ==>|承認| D
-    D --> B[🛠️ 作業ブランチで作る]
-    B --x|"push・マージ"| M
-    B --> Q{🔍 別文脈の確認者}
-    Q -->|不合格| B
-    Q -->|合格| H{👤 使い心地と差分}
-    H -->|修正| B
-    H -->|OK| P[📬 証拠付きの PR]
-    P ==>|👤 マージ| M[(🌿 main)]
+    A([🤖 Agent]) -->|writes| D[/"📋 Promise<br/>guarantees・criteria"/]
+    U([👤 user]) ==>|approves| D
+    D --> B[🛠️ Build on a branch]
+    B --x|"push・merge"| M
+    B --> Q{🔍 Verifier in<br/>separate context}
+    Q -->|fail| B
+    Q -->|pass| H{👤 Feel and diff}
+    H -->|fix| B
+    H -->|OK| P[📬 PR with evidence]
+    P ==>|👤 merge| M[(🌿 main)]
 ```
 
-太線は user の操作、`x` で終わる線はフックが拒否する経路を表す。
+Thick lines are the user's actions; lines ending in `x` are paths the hooks reject.
 
-約束を置く場所は solo なら PR 本文、team と client なら GitHub Issue である。確認者には作った側の説明を渡さず、約束だけを基準に判定させる。solo では PR を出す直前に、team では実装を終えた直後に走る。user が見るのは使い心地と、約束から外れたものを採るかどうかで、挙動の照合は確認者とテストが受け持つ。
+The promise lives in the PR description for solo, and in a GitHub issue for team and client. The verifier is not given the builder's explanation and judges against the promise only. In solo it runs just before the PR is opened; in team it runs right after implementation. What the user looks at is how it feels to use and whether to accept anything that departs from the promise; checking behavior is left to the verifier and the tests.
 
 ## Quick Start
 
 ```bash
 git clone https://github.com/yktsnet/sdlc-kit.git
-cd <取り込み先のリポジトリ>
+cd <target repository>
 for u in doc-style guards branch-pr flow-solo phase-mvp; do
-  cp -R <sdlc-kit のパス>/units/$u/. .
+  cp -R <path to sdlc-kit>/units/$u/. .
 done
 ```
 
-例は1人で立ち上げるリポジトリの組み合わせである。チームなら `flow-solo` を `flow-team` に、リリース済みなら `phase-mvp` を `phase-guarantee` に替える。どれを選ぶかは Units 節で決める。
+This example is the set for a repository one person is starting. For a team, replace `flow-solo` with `flow-team`; if already released, replace `phase-mvp` with `phase-guarantee`. Which to choose is decided in the Units section.
 
-コピーしたら、settings の snippet をマージし、`<...>` の欄を記入し、`CLAUDE.md` に参照を書いてから、PR で `main` に入れる。手順は [units/README.md の「取り込んだあと」](units/README.md#取り込んだあと) にある。
+After copying, merge the settings snippets, fill in the `<...>` fields, add references in `CLAUDE.md`, and bring the result into `main` through a PR. The steps are in [the "取り込んだあと" (after importing) section of units/README.md](units/README.md#取り込んだあと).
 
 ## Usage
 
-取り込んだあとは、Claude Code で skill を呼んで進める。立ち上げなら、先に `/mvp-docs` で `PLAN.md` を書く。solo なら、やりたいことを1行で渡すと完了条件の宣言から始まる。
+After importing, you move forward by calling skills in Claude Code. When starting a project, write `PLAN.md` with `/mvp-docs` first. In solo, pass what you want in one line and it starts by declaring completion criteria.
 
 ```text
 > /work 同じ部屋で時間が重なる予約を受け付けないようにしたい
 > /hand-off
 ```
 
-`/work` が宣言・承認・実装・コミットまでを、`/hand-off` が確認者の判定と PR の作成を受け持つ。team なら、相談者のセッションで `/issue-draft` を呼んで Issue を起票し、user が承認したら、実行者のセッションで `/issue-work <Issue 番号>` を呼ぶ。
+(The example asks to reject bookings that overlap in time for the same room.) `/work` handles declaration, approval, implementation and the commit; `/hand-off` handles the verifier's judgment and opening the PR. In team, the consultant's session calls `/issue-draft` to file an issue, and once the user approves it, the executor's session calls `/issue-work <issue number>`.
 
 ## Units
 
-導入する機能は「単位（Unit）」に切り出してある。基盤のほかは、誰と作るかと開発のどの時期かで選ぶ。
+The features are split into units. Apart from the base, you choose by who you build with and which period of development you are in.
 
-### 常に入れる
+### Always include
 
-規律を保つ基盤として、どの構成でも一緒に入れる。
+The base that keeps the discipline; included with every setup.
 
-- **`doc-style`**: 文書とコメントの書き方の規範と、書き手とは別のコンテキストで校正する役
-- **`guards`**: `main` への直接 push、force push、`gh pr merge` を機械的に拒否する安全機構
-- **`branch-pr`**: ブランチと PR の運用規約と、マージ済みブランチを片付けるフック
+- **`doc-style`**: Standards for writing documents and comments, plus a role that proofreads in a context separate from the writer
+- **`guards`**: Safeguards that mechanically reject direct pushes to `main`, force pushes and `gh pr merge`
+- **`branch-pr`**: Rules for branches and PRs, plus a hook that cleans up merged branches
 
-### 誰と作るか・どの時期か
+### Who you build with, and which period
 
-作業フローは3つから1つ選び、駆動文書は時期で替える。2つは別の軸で、どの組み合わせでもよい。
+Pick one of the three workflows, and switch driving documents by period. They are separate axes and combine freely.
 
 ```mermaid
 flowchart TD
-    S([👤 取り込むリポ]) --> Q1{範囲を依頼主の<br/>答えが決めるか}
-    Q1 -->|はい| C[flow-team<br/>+ flow-client]
-    Q1 -->|いいえ| Q2{作る人は複数か}
-    Q2 -->|はい| T[flow-team]
-    Q2 -->|いいえ| SO[flow-solo]
-    C --> Q3{窓口を<br/>開発側に置くか}
-    Q3 -->|はい| CU[+ customer]
-    Q3 -->|いいえ| Q4
+    S([👤 Target repo]) --> Q1{Do client answers<br/>set the scope?}
+    Q1 -->|yes| C[flow-team<br/>+ flow-client]
+    Q1 -->|no| Q2{More than<br/>one builder?}
+    Q2 -->|yes| T[flow-team]
+    Q2 -->|no| SO[flow-solo]
+    C --> Q3{Client contact<br/>on the dev side?}
+    Q3 -->|yes| CU[+ customer]
+    Q3 -->|no| Q4
     CU --> Q4
-    T & SO --> Q4{リリース済みか}
-    Q4 -->|まだ| MVP["phase-mvp<br/>PLAN.md・JUDGE.md"]
-    Q4 -->|済み| G["phase-guarantee<br/>Guarantee: コメント"]
+    T & SO --> Q4{Released?}
+    Q4 -->|not yet| MVP["phase-mvp<br/>PLAN.md・JUDGE.md"]
+    Q4 -->|yes| G["phase-guarantee<br/>Guarantee: comments"]
 ```
 
-- **作業フロー**: 文中では `flow-solo` を solo、`flow-team` を team、`flow-client` を重ねたものを client と呼ぶ。client は開発側が1人でも team を土台にする。違いと乗り換える合図は [docs/task-flows.md](docs/task-flows.md) にある
-- **`customer`**: client で、要件を決めて依頼主の窓口を務める人（**顧客理解担当**）を開発側に置くなら重ねる。現場と試作から要件を引き出す手順と、依頼主への照会と回収の skill が入る
-- **駆動文書**: その時期の開発を進め、更新され続ける文書を指す。交代する時期は [docs/lifecycle.md](docs/lifecycle.md) にある
+- **Workflows**: In this README, `flow-solo` is called solo, `flow-team` is team, and `flow-team` with `flow-client` on top is client. Client builds on team even when one person develops. Differences and signals for switching are in [docs/task-flows.md](docs/task-flows.md)
+- **`customer`**: Add on top of client when someone on the development side decides requirements and acts as the client's contact (the **customer liaison**). It brings procedures for drawing requirements out of the field and prototypes, and skills for sending questions to the client and collecting answers
+- **Driving documents**: The documents that drive development in a given period and keep being updated. When they hand over is in [docs/lifecycle.md](docs/lifecycle.md)
 
-### 必要なら足す
+### Add when needed
 
-どの作業フローとも組め、単独でも入れられる。
+Combine with any workflow, or install on their own.
 
-- **`daily-report`**: push 済みのコミットから、Issue や PR を追わない関係者向けの日報を書く
-- **`walkthrough`**: 中核の機能を作り終えたときに、その入出力と判断を1本の解説書にする
-- **`grasp`**: アプリが誰にどう使われ、機能どうしがどうつながるかを、初めて触る人向けの概要資料にまとめる
-- **`secret-guard`**: パスワードや API キーが GitHub に届くのを、手元のフックと CI の gitleaks で減らす
+- **`daily-report`**: Writes a daily report from pushed commits for stakeholders who do not follow issues or PRs
+- **`walkthrough`**: When a core feature is finished, turns its inputs, outputs and decisions into one explainer
+- **`grasp`**: Summarizes who uses the app and how, and how features connect, as an overview for people new to it
+- **`secret-guard`**: Reduces passwords and API keys reaching GitHub, with a local hook and gitleaks in CI
 
 ## Design Decisions
 
-- **約束を先に承認する（Guarantee-Driven Development）**: 振る舞いの保証は人が承認し、テストと実装はエージェントが書く。TDD がテストを先に書く規律なら、GDD は約束を先に承認する規律である。後から決めると、できたものに合わせた約束になる（[Zenn: 保証駆動開発](https://zenn.dev/yktsnet/articles/202608-guarantee-driven-development)）
-- **決める役と作る役を分ける**: チームで作る場合、相談者と実行者を別のセッションにし、実装の都合で約束を書き換えさせない
-- **禁止は機構に置く**: 文書に書いた禁止は、読み手の集中力が落ちた時点で守られなくなる。フックと deny で遮断し、拒否メッセージで正しい経路へ誘導する
-- **決定的に確かめられるものはエージェントの点検に回さない**: エージェントの点検は同じ入力でも判定が変わることがある
-- **コピーで配る**: 配布元を持たない人も手順を再現できる。取り込んだ時点でそのリポジトリの持ち物になり、配布元の変更は自動では届かない
+- **Approve the promises first (Guarantee-Driven Development)**: People approve the guarantees on behavior; the agent writes the tests and the code. If TDD is the discipline of writing tests first, GDD is the discipline of approving promises first. Decided afterward, the promise bends to fit whatever was built ([Zenn: Guarantee-Driven Development](https://zenn.dev/yktsnet/articles/202608-guarantee-driven-development), Japanese)
+- **Separate the role that decides from the role that builds**: In a team, the consultant and the executor work in separate sessions, so the promise is not rewritten to suit the implementation
+- **Put prohibitions in mechanisms**: A prohibition written in a document stops being followed the moment the reader's attention drops. Hooks and deny rules block it, and the rejection message points to the right path
+- **Do not hand what can be checked deterministically to the agent's review**: An agent's review can judge the same input differently
+- **Distribute by copying**: People without the source repository can still reproduce the procedures. Once imported, the units belong to that repository, and changes at the source do not arrive automatically
 
-ほかの規範と、それぞれの理由は docs/design-philosophy.md の「だから守ること」にある。
+The other rules and the reasons for each are in the "だから守ること" (what to keep) section of docs/design-philosophy.md.
 
 ## Scope
 
-- 機構は Claude Code の `.claude/`（settings の deny、フック、skill、subagent）に置いている。ほかのエージェントでは、規範の文書は読めても遮断と確認者は働かない
-- どの作業フローも GitHub の PR と `gh` を前提にし、team と client は Issue も使う。ほかのホスティングでは手順を書き換える必要がある
-- `doc-style` の規範は日本語の文書を対象にしている
-- 端末に紐づくもの（道具の統一、規則の全セッションへの配布、機密の対応表）はチームのリポジトリからは配れないので含めていない。それらは dotfiles-public の側にある
+- The mechanisms live in Claude Code's `.claude/` (settings deny rules, hooks, skills, subagents). With other agents the documents can still be read, but the blocking and the verifiers do not work
+- Every workflow assumes GitHub PRs and `gh`; team and client also use issues. Other hosting services need the procedures rewritten
+- The `doc-style` standards target documents written in Japanese
+- Things tied to a machine (consistent tooling, distributing rules to every session, the secret mapping tables) cannot be distributed from a team repository, so they are not included. They live on the dotfiles-public side
 
 ## Docs
 
-| 文書 | 中身 |
+| Document | Contents |
 |---|---|
-| [docs/task-flows.md](docs/task-flows.md) | 3つの作業フローの違い、選び方、乗り換える合図 |
-| [docs/flows/](docs/flows/) | 同じ機能を solo・team・client で1周させた案内 |
-| [docs/lifecycle.md](docs/lifecycle.md) | 2つの駆動文書と、交代する時期 |
-| [docs/design-philosophy.md](docs/design-philosophy.md) | 何を型にするか、置き場の分け方、導入の順序、守ること |
-| [units/README.md](units/README.md) | 単位ごとの中身、取り込んだあとにやること、単位を足すとき |
+| [docs/task-flows.md](docs/task-flows.md) | Differences between the three workflows, how to choose, signals for switching |
+| [docs/flows/](docs/flows/) | One feature taken through a full cycle in solo, team and client |
+| [docs/lifecycle.md](docs/lifecycle.md) | The two driving documents and when they hand over |
+| [docs/design-philosophy.md](docs/design-philosophy.md) | What becomes a convention, how records are placed, order of adoption, rules to keep |
+| [units/README.md](units/README.md) | Contents of each unit, what to do after importing, adding a unit |
 
 ## License
 
