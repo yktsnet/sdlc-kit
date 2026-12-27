@@ -85,7 +85,10 @@ def start(args):
         problems.append(f"the issue is {data['state'].lower()}")
     if any(label["name"] == "draft" for label in data["labels"]):
         problems.append("the issue is still a draft: the user has not approved it")
-    for waiting in sorted(set(re.findall(r"#?(\d+)", field(data["body"], "待ち"))), key=int):
+    waits = field(data["body"], "待ち")
+    # "なし（#1 は別の関数）" explains why there is nothing to wait for
+    numbers = [] if waits.strip().startswith("なし") else re.findall(r"#?(\d+)", waits)
+    for waiting in sorted(set(numbers), key=int):
         if issue(waiting)["state"] == "OPEN":
             problems.append(f"it waits for #{waiting}, which is still open")
     return problems

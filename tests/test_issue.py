@@ -86,6 +86,11 @@ class IssueTest(unittest.TestCase):
         for line in ("still a draft", "waits for #3", "uncommitted", "not issue/5-"):
             self.assertIn(line, out)
 
+    def test_start_ignores_numbers_in_the_reason_for_waiting_on_nothing(self):
+        self.issue(3, "")
+        self.issue(5, BODY.replace("待ち: #3", "待ち: なし（#3 は別の関数）"))
+        self.assertEqual(self.run_script("start", "5"), (0, ""))
+
     def test_scope(self):
         self.finish_work()
         self.assertEqual(self.run_script("scope", "5"), (0, ""))

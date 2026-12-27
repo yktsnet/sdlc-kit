@@ -128,7 +128,7 @@ main の実装と説明が食い違う期間ができる。`issue.py scope` は�
 n=42; slug=fix-loader
 gh issue edit "$n" --add-assignee @me
 git fetch origin
-git worktree add "../$(basename "$PWD").wt/${n}-${slug}" -b "issue/${n}-${slug}" origin/main
+git worktree add --no-track "../$(basename "$PWD").wt/${n}-${slug}" -b "issue/${n}-${slug}" origin/main
 cd "../$(basename "$PWD").wt/${n}-${slug}"
 # ここで実行者を起動し、issue-work に Issue 番号を渡す
 ```
@@ -239,8 +239,8 @@ PR を出す前の問題は、新しい Issue にせず「一周の流れ」の 
 
 1. GitHub に `draft` と `rework-read` のラベルを作る（`gh label create draft`、`gh label create rework-read`）
 2. `CLAUDE.md` に三役と作業フローへの参照を1行書く。**規約そのものを書き写さない**
-3. `CLAUDE.md` に静的チェックの表を書く（実行者が提出前に回す手段）。Issue 本文の「確認」と
-   `issue-work` の手順4がここを参照する
+3. `CLAUDE.md` に「静的チェック」の表と、「検証手段」（テストのように、動かして確かめるコマンド）を書く。
+   Issue 本文の「確認」、`issue-work` の手順4、確認者がここを参照する
 4. 起動と片付けの手順を、自分の手元の形に畳む
 5. 画面やサーバーを立てるリポなら、worktree ごとのポートと環境の分け方を決め、起動の手順に足す
 6. 画面を持つリポなら、Playwright を入れ、開発サーバーの立て方と、仮のログインがあればその入り方を `CLAUDE.md` の検証手段に書く。

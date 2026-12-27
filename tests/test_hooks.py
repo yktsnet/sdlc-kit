@@ -66,6 +66,8 @@ class NoPushToMain(HookTest):
             ("X=1 git push", self.main),
             (f"git -C {self.main} push", self.work),
             (f"cd {self.main} && git push", self.work),
+            ("echo '# x' && git push origin main", self.work),
+            ("# the user's note\ngit push origin main", self.work),
             ("git push --all origin", self.work),
             ("git push --force origin task/x", self.work),
             ("git push -uf origin task/x", self.work),
@@ -93,6 +95,8 @@ class NoPushToMain(HookTest):
             ("git stash push -m main", self.main),
             ("gh pr view 3 --json mergeable", self.work),
             ("git fetch origin main", self.main),
+            ("# push the user's branch\ngit push -u origin task/x", self.work),
+            ("git push -u origin task/x  # don't merge", self.work),
         ]:
             with self.subTest(command):
                 self.assertFalse(self.denied(NO_PUSH, command, cwd))
@@ -114,6 +118,15 @@ class NoSecretCommit(HookTest):
     def test_blocks_an_env_file_added_by_the_same_command(self):
         (self.work / ".env").write_text("A=1\n")
         self.assertTrue(self.denied(NO_SECRET, "git add . && git commit -m x", self.work))
+
+    def test_follows_cd(self):
+        (self.work / ".env").write_text("A=1\n")
+        for command in (f"cd {self.work} && git add . && git commit -m x", f"cd '{self.work}'; git add . && git commit -m x",
+                        "cd work && git add . && git commit -m x"):
+            with self.subTest(command):
+                self.assertTrue(self.denied(NO_SECRET, command, self.root))
+        self.assertTrue(self.denied(NO_SECRET, "cd $UNKNOWN/dir && git add . && git commit -m x", self.work))
+        self.assertFalse(self.denied(NO_SECRET, f"cd {self.main} && git add . && git commit -m x", self.work))
 
     def test_passes_clean_changes(self):
         (self.work / ".env.example").write_text("API_KEY=\n")

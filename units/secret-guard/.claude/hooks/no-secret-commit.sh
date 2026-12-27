@@ -41,11 +41,19 @@ head = r"^[({\s]*(\w+=\S*\s+)*git(\s+-C\s+(\S+))?\s+"
 commit, push, add = (re.compile(head + v + r"(\s|$)") for v in ("commit", "push", "add"))
 segs = re.split(r"&&|\|\||[;|\n]", "\n".join(lines))
 targets = []
+def resolve(base, path):
+    return os.path.join(base, os.path.expandvars(os.path.expanduser(path.strip("\"\x27"))))
+
+where = cwd
 for s in segs:
+    m = re.match(r"^[({\s]*cd\s+(\"[^\"]+\"|\x27[^\x27]+\x27|[^\s)]+)", s)
+    # A directory that cannot be resolved here leaves the previous one, so something is still scanned
+    if m and os.path.isdir(resolve(where, m.group(1))):
+        where = resolve(where, m.group(1))
     for kind, rx in (("commit", commit), ("push", push)):
         m = rx.match(s)
         if m:
-            targets.append((kind, os.path.join(cwd, m.group(3)) if m.group(3) else cwd))
+            targets.append((kind, resolve(where, m.group(3)) if m.group(3) else where))
 if not targets:
     sys.exit(0)
 # When one command runs git add and then commits, nothing is staged yet when the hook runs.

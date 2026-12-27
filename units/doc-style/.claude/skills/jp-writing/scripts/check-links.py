@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Report broken relative links and repeated link targets in Markdown files.
+"""Report broken relative links and repeated link targets in Markdown files. Exits 1 if a link is broken.
 
-Usage: check-links.py [file.md ...]   (default: every tracked *.md)
+Usage: check-links.py [file.md ...]   (default: every *.md not ignored by git)
 """
 import os
 import re
@@ -10,10 +10,11 @@ import sys
 
 files = (
     sys.argv[1:]
-    or subprocess.check_output(["git", "ls-files", "-z", "*.md"])
+    or subprocess.check_output(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "*.md"])
     .decode()
     .split("\0")[:-1]
 )
+broken = False
 for f in files:
     # git ls-files still lists files deleted from the working tree
     if not os.path.exists(f):
@@ -34,6 +35,8 @@ for f in files:
                 seen.setdefault(path, []).append(i)
                 if not os.path.exists(os.path.join(os.path.dirname(f), path)):
                     print(f"{f}:{i}: broken link {target}")
+                    broken = True
     for path, lines in seen.items():
         if len(lines) >= 2:
             print(f"{f}: {path} linked {len(lines)} times (lines {lines})")
+sys.exit(broken)
