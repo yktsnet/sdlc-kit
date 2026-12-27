@@ -47,7 +47,7 @@ def resolve(base, path):
 where = cwd
 for s in segs:
     m = re.match(r"^[({\s]*cd\s+(\"[^\"]+\"|\x27[^\x27]+\x27|[^\s)]+)", s)
-    # A directory that cannot be resolved here leaves the previous one, so something is still scanned
+    # If a directory cannot be resolved here, keep the previous one so that something is still scanned
     if m and os.path.isdir(resolve(where, m.group(1))):
         where = resolve(where, m.group(1))
     for kind, rx in (("commit", commit), ("push", push)):
@@ -57,14 +57,14 @@ for s in segs:
 if not targets:
     sys.exit(0)
 # When one command runs git add and then commits, nothing is staged yet when the hook runs.
-# Only then, treat untracked files as possibly committed too
+# In that case only, assume untracked files may be committed too
 adds = any(add.match(s) for s in segs)
 
 def git(where, *args):
     r = subprocess.run(["git", "-C", where, *args], capture_output=True)
     return r.stdout.decode("utf-8", "replace") if r.returncode == 0 else None
 
-# Allow .env.example etc.: they are committed to show key names without values
+# Allow files such as .env.example: they are committed to show key names without values
 bad_name = re.compile(r"(^|/)(\.env(\.(?!example$|sample$|template$)[^/]+)?|id_(rsa|dsa|ecdsa|ed25519)|[^/]+\.(pem|key|p12|pfx|jks|keystore))$")
 rules = [
     ("Private key", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")),
@@ -74,7 +74,7 @@ rules = [
     ("Google API key", re.compile(r"\bAIza[0-9A-Za-z_-]{35}")),
     ("API key (sk-)", re.compile(r"\bsk-(ant-|proj-)?[A-Za-z0-9_-]{32,}")),
     ("Stripe key", re.compile(r"\b[sr]k_live_[0-9A-Za-z]{24,}")),
-    # Catch only assignments with a literal value. ${...}, <...> and environment reads are not values
+    # Catch only assignments with a literal value. ${...}, <...>, and environment reads are not values
     ("Hardcoded password or token", re.compile(r"(?i)(password|passwd|secret|api[_-]?key|access[_-]?key|auth[_-]?token)[\"\x27]?\s*[:=]\s*[\"\x27][^\"\x27\s$<{]{8,}[\"\x27]")),
 ]
 
@@ -135,7 +135,7 @@ for kind, where in dict.fromkeys(targets):
         names += (git(where, "log", "--name-only", "--diff-filter=AMR", "--format=", "--branches", "--not", "--remotes") or "").split("\n")
     for f in dict.fromkeys(names):
         if f and bad_name.search(f):
-            found.append(f"{f} file name used for secrets")
+            found.append(f"{f} has a file name used for secrets")
 
 if found:
     print("D")
@@ -153,7 +153,7 @@ if [ $status -ne 0 ]; then
 fi
 [ -z "$verdict" ] && exit 0
 
-deny "What looks like a secret is included in what would be committed or pushed. Values are not shown.
+deny "The changes to be committed or pushed contain what looks like a secret. Values are not shown.
 ${verdict#D
 }
 If it is a secret, add the file to .gitignore or move the value to an environment variable. If the value was already used, revoke it and create a new one.

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SessionStart hook: check the state of branches.
-# Delete local branches merged into main; report leftover branches and missing new ones.
-# Delete local only. Deleting remotes would affect other people's working copies, so just report.
+# Delete local branches merged into main; report leftover branches and a forgotten new branch.
+# Delete local ones only. Deleting remote ones would affect other people's working copies, so just report them.
 set -u
 
 cd "${CLAUDE_PROJECT_DIR:-.}" || exit 0
@@ -18,7 +18,7 @@ today=$(date +%Y-%m-%d)
 lines=()
 
 # A squash merge leaves the branch's own commits outside main, so git branch --merged cannot see it.
-# Treat a branch as merged only when its tip is contained in what a merged PR had as its head: commits added later are kept.
+# Treat a branch as merged only when the head of a merged PR contains its tip, so commits added later are kept.
 merged_prs=""
 if command -v gh >/dev/null 2>&1; then
   merged_prs=$(timeout 10 gh pr list --state merged --limit 200 --json headRefName,headRefOid \
@@ -73,7 +73,7 @@ if git rev-parse --verify --quiet origin/main >/dev/null; then
       for b in "${stale[@]}"; do
         printf '%s\n' "$open_prs" | grep -qxF "$b" || orphan+=("$b")
       done
-      [ ${#orphan[@]} -gt 0 ] && lines+=("Remote branches already in main still remain: ${orphan[*]} (delete with git push origin --delete; confirm with the user first)")
+      [ ${#orphan[@]} -gt 0 ] && lines+=("These remote branches are already in main but still exist: ${orphan[*]} (delete with git push origin --delete; confirm with the user first)")
     fi
   fi
 fi
@@ -81,10 +81,10 @@ fi
 case "$current" in
   day/"$today"*) ;;
   day/*)
-    lines+=("The current branch $current is not the branch for today ($today). A day branch does not carry over to another day. For today, create day/$today from main.")
+    lines+=("The current branch $current is not today's branch ($today). A day branch does not carry over to another day. For today, create day/$today from main.")
     ;;
   main)
-    lines+=("You are on main. For a change with defined completion criteria, create a working branch; for doc upkeep or small fixes of the day, create day/$today.")
+    lines+=("You are on main. For a change with defined completion criteria, create a working branch; for the day's doc upkeep or small fixes, create day/$today.")
     ;;
 esac
 

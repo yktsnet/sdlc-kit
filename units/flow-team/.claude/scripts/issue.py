@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Check the mechanical conditions of issue-work, so that no one has to judge them by reading.
+"""Check the mechanical conditions of issue-work, so that no one has to check them by reading.
 
-  issue.py start N    the issue is approved, nothing it waits for is open, and this is its clean branch
+  issue.py start N    the issue is approved, nothing it waits for is open, and its branch is checked out and clean
   issue.py scope N    the changed files are exactly the ones the issue lists under 対象
   issue.py pr N       push the branch and open the PR, with the body on stdin
 
