@@ -64,6 +64,12 @@ def drop_heredocs(command):
     return "\n".join(kept)
 
 
+def drop_comments(command):
+    """Remove shell comments: an apostrophe in one would look like an unclosed quote."""
+    quoted_or_comment = r"""'[^']*'|"(?:\\.|[^"\\])*"|\\.|(?:(?<=[\s;&|()])|^)#[^\n]*"""
+    return re.sub(quoted_or_comment, lambda m: "" if m[0].startswith("#") else m[0], command, flags=re.S)
+
+
 def split_commands(command):
     lexer = shlex.shlex(command.replace("\\\n", " "), posix=True, punctuation_chars=";&|()\n")
     lexer.whitespace = " \t\r"
@@ -129,7 +135,7 @@ def main():
     data = json.load(sys.stdin)
     command = (data.get("tool_input") or {}).get("command") or ""
     where = data.get("cwd") or os.environ.get("CLAUDE_PROJECT_DIR") or "."
-    text = drop_heredocs(command)
+    text = drop_comments(drop_heredocs(command))
     try:
         commands = list(split_commands(text))
     except ValueError:

@@ -71,11 +71,11 @@ done
 
 例は1人で立ち上げるリポジトリの組み合わせである。チームなら `flow-solo` を `flow-team` に、リリース済みなら `phase-mvp` を `phase-guarantee` に替える。どれを選ぶかは Units 節で決める。
 
-コピーしたら、settings の snippet のマージ、`<...>` の欄の記入、`CLAUDE.md` への参照の3つを済ませる。手順は [units/README.md の「取り込んだあと」](units/README.md#取り込んだあと) にある。
+コピーしたら、settings の snippet をマージし、`<...>` の欄を記入し、`CLAUDE.md` に参照を書いてから、PR で `main` に入れる。手順は [units/README.md の「取り込んだあと」](units/README.md#取り込んだあと) にある。
 
 ## Usage
 
-取り込んだあとは、Claude Code で skill を呼んで進める。solo なら、やりたいことを1行で渡すと完了条件の宣言から始まる。
+取り込んだあとは、Claude Code で skill を呼んで進める。立ち上げなら、先に `/mvp-docs` で `PLAN.md` を書く。solo なら、やりたいことを1行で渡すと完了条件の宣言から始まる。
 
 ```text
 > /work 同じ部屋で時間が重なる予約を受け付けないようにしたい
@@ -86,13 +86,13 @@ done
 
 ## Units
 
-導入する機能は「単位（Unit）」に切り出してある。基盤のほかは誰と作るかと、開発のどの時期かで選ぶ。
+導入する機能は「単位（Unit）」に切り出してある。基盤のほかは、誰と作るかと開発のどの時期かで選ぶ。
 
 ### 常に入れる
 
 規律を保つ基盤として、どの構成でも一緒に入れる。
 
-- **`doc-style`**: 文書とコメントの書き方の規範と、書き手とは別のコンテキストで校正・点検する役
+- **`doc-style`**: 文書とコメントの書き方の規範と、書き手とは別のコンテキストで校正する役
 - **`guards`**: `main` への直接 push、force push、`gh pr merge` を機械的に拒否する安全機構
 - **`branch-pr`**: ブランチと PR の運用規約と、マージ済みブランチを片付けるフック
 
@@ -142,7 +142,7 @@ flowchart TD
 ## Scope
 
 - 機構は Claude Code の `.claude/`（settings の deny、フック、skill、subagent）に置いている。ほかのエージェントでは、規範の文書は読めても遮断と確認者は働かない
-- team と client は GitHub の Issue と PR、`gh` を前提にしている。ほかのホスティングでは手順を書き換える必要がある
+- どの作業フローも GitHub の PR と `gh` を前提にし、team と client は Issue も使う。ほかのホスティングでは手順を書き換える必要がある
 - `doc-style` の規範は日本語の文書を対象にしている
 - 端末に紐づくもの（道具の統一、規則の全セッションへの配布、機密の対応表）はチームのリポジトリからは配れないので含めていない。それらは dotfiles-public の側にある
 

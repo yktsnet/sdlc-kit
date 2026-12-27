@@ -89,7 +89,8 @@ grep -n "<語>" docs/guarantees.md
 
 ## 取り込んだあとにやること
 
-1. CI のテストのジョブに `python3 .claude/scripts/guarantees.py list --check` を足す
+1. CI のテストのジョブに `python3 .claude/scripts/guarantees.py list --check` を足す。CI が無ければ
+   `CLAUDE.md` の「静的チェック」の表に足す
 2. 既存のテストを読み、契約面の振る舞いを固定しているものに `Guarantee:` を付ける。文はテストが実際に確かめている
    ことを書き、契約面か内部実装か迷うものだけを user に聞く。テストが1本も無いなら、まず最初のテストから始める
 3. `list --write` で一覧を書き出し、user が要らない保証と、意図とずれた文を直す

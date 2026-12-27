@@ -214,11 +214,15 @@ docs/ops/secret-guard.md                     どの層で何を止めるか、Gi
 **各単位の `docs/ops/` を読む。** 何をやるか（settings のマージ・`<...>` の欄の記入・CLAUDE.md への
 記載）はそこに書いてある。配布元へ戻る必要はない。
 
-共通してやることは3つ。
+共通してやることは4つ。コミットの無いリポでは、先に最初のコミットを作り、`main` を GitHub へ push しておく。
+`guards` を入れたあとは、エージェントから `main` へ push できない。
 
-1. `.claude/settings.*.snippet.json` をすべて `.claude/settings.json` へマージし、snippet を消す
-2. `<...>` の形で残してある欄を埋める（`grep -rn "<[^>]*>" .claude/skills docs/ops`）
+1. `.claude/settings.*.snippet.json` をすべて `.claude/settings.json` へマージし、snippet を消す。既にある `deny` と
+   フックは残し、配列の末尾に足す
+2. 各文書の「取り込んだあとにやること」と「このリポで決めること」が挙げる `<...>` の欄を埋める。`<番号>` のように
+   実行のたびに値が変わるものは残す
 3. `CLAUDE.md` に、フェーズと作業フローへの**参照**を書く
+4. 取り込んだ変更は `day/<日付>` のブランチでコミットし、PR で `main` に入れる
 
 **`CLAUDE.md` へ単位の規約を書き写さない。** 書き写すと取り込むたびに書き起こしが要り、
 リポジトリごとに文言が分かれる。`CLAUDE.md` に置くのは、そのリポ固有のことと参照だけにする。

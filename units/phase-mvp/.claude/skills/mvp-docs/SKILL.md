@@ -5,7 +5,7 @@ description: PLAN.md と JUDGE.md を対で作り、実装中に育てる。新�
 
 # mvp-docs
 
-PLAN.md と JUDGE.md は対で作る。片方だけ作らない。
+PLAN.md と JUDGE.md は対で使う。作る時期は違う（「2. 作るタイミング」）。
 
 - **PLAN.md** — 何ができたら終わりか。着手前に書き、完成条件を先に固定する。
 - **JUDGE.md** — なぜその実装なのか。実装中、判断を下したその場で1件ずつ追記する。

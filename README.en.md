@@ -73,11 +73,11 @@ done
 
 This example is the set for a repository one person is starting. For a team, replace `flow-solo` with `flow-team`; if already released, replace `phase-mvp` with `phase-guarantee`. Which to choose is decided in the Units section.
 
-After copying, do three things: merge the settings snippets, fill in the `<...>` fields, and add references in `CLAUDE.md`. The steps are in [the "取り込んだあと" (after importing) section of units/README.md](units/README.md#取り込んだあと).
+After copying, merge the settings snippets, fill in the `<...>` fields, add references in `CLAUDE.md`, and bring the result into `main` through a PR. The steps are in [the "取り込んだあと" (after importing) section of units/README.md](units/README.md#取り込んだあと).
 
 ## Usage
 
-After importing, you move forward by calling skills in Claude Code. In solo, pass what you want in one line and it starts by declaring completion criteria.
+After importing, you move forward by calling skills in Claude Code. When starting a project, write `PLAN.md` with `/mvp-docs` first. In solo, pass what you want in one line and it starts by declaring completion criteria.
 
 ```text
 > /work 同じ部屋で時間が重なる予約を受け付けないようにしたい
@@ -94,7 +94,7 @@ The features are split into units. Apart from the base, you choose by who you bu
 
 The base that keeps the discipline; included with every setup.
 
-- **`doc-style`**: Standards for writing documents and comments, plus roles that proofread and review in a context separate from the writer
+- **`doc-style`**: Standards for writing documents and comments, plus a role that proofreads in a context separate from the writer
 - **`guards`**: Safeguards that mechanically reject direct pushes to `main`, force pushes and `gh pr merge`
 - **`branch-pr`**: Rules for branches and PRs, plus a hook that cleans up merged branches
 
@@ -144,7 +144,7 @@ The other rules and the reasons for each are in the "だから守ること" (wha
 ## Scope
 
 - The mechanisms live in Claude Code's `.claude/` (settings deny rules, hooks, skills, subagents). With other agents the documents can still be read, but the blocking and the verifiers do not work
-- Team and client assume GitHub issues and PRs, and `gh`. Other hosting services need the procedures rewritten
+- Every workflow assumes GitHub PRs and `gh`; team and client also use issues. Other hosting services need the procedures rewritten
 - The `doc-style` standards target documents written in Japanese
 - Things tied to a machine (consistent tooling, distributing rules to every session, the secret mapping tables) cannot be distributed from a team repository, so they are not included. They live on the dotfiles-public side
 
