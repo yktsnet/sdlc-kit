@@ -21,7 +21,7 @@ disable-model-invocation: true
 4. Issue の「確認」項目と、リポ CLAUDE.md の「静的チェック / 検証手段」に従い提出前確認を行う。コードを読んで caller・import の整合性も確認する。実行系・デプロイ系コマンド（rebuild / deploy / 本番起動）は実行しない
 5. `.claude/scripts/guarantees.py` があれば、保証節の文をそのままテストの直前の `Guarantee:` コメントに写し（変える・廃止するものは直す・消す）、次を流す。使い方は `docs/ops/phase-guarantee.md`「スクリプトで確かめること」にある
    ```bash
-   python3 .claude/scripts/guarantees.py list --write
+   [ -f docs/guarantees.md ] && python3 .claude/scripts/guarantees.py list --write
    gh issue view {N} --json body --jq .body | python3 .claude/scripts/guarantees.py match
    python3 .claude/scripts/guarantees.py changed
    ```
@@ -73,7 +73,7 @@ disable-model-invocation: true
    ```
 10. 直しを頼まれたら、Issue の範囲内なら追加コミットで直す（手順3のスコープ外の扱いは同じ）。直した範囲について手順4〜7をやり直し、手順8と同じく確認者を再開させて判定を受け直してから、手順9に戻る。直しで新しい Issue は起こさない。user の答えで約束や仮置きが変わったら、Issue の本文も直す
 11. 手順9のどれにも当たらないか、止まったあとに user が PR を出すよう明示したら、次の順で進める。止まったときは、明示が無いまま進めない
-    1. `git fetch origin && git merge origin/main` で main を取り込む。並行する Issue が先にマージされていると、取り込まずに出した PR は衝突したまま止まる。`docs/guarantees.md` の衝突は手で解かず `guarantees.py list --write` で書き直す。ほかの一覧で末尾への書き足しどうしが衝突したら、main の分・自分の分の順で両方を残して解く。既存の行を両側が書き換えた衝突は user に示して解く。取り込みで中身が変わったら、手順4の確認をやり直す
+    1. `git fetch origin && git merge origin/main` で main を取り込む。並行する Issue が先にマージされていると、取り込まずに出した PR は衝突したまま止まる。`docs/guarantees.md` があって衝突したら、手で解かず `guarantees.py list --write` で書き直す。ほかの一覧で末尾への書き足しどうしが衝突したら、main の分・自分の分の順で両方を残して解く。既存の行を両側が書き換えた衝突は user に示して解く。取り込みで中身が変わったら、手順4の確認をやり直す
     2. PR の本文を作る。手順7のコミットの本文を下敷きにし、手順10の直しを反映した最終の状態に書き直す。先頭に `Closes #{N}` を置き、`## 確認者の判定` に手順8の判定の表をそのまま貼り、`## レビューの指摘` に指摘ごとの扱い（直した・直さない理由）を書く。指摘が無ければ `なし`、立てなかったなら `対象外（理由）` と書く。末尾に書き留めた待ちと手戻りを `## 待ちと手戻り` の表にして置く。無ければ `なし` と書く
     3. 本文を標準入力から渡し、push と PR の作成をまとめて行う。題は手順7の実装のコミットの題にする。条件が欠けていれば、push せずに何が足りないかを返すので、直して流し直す
        ```bash

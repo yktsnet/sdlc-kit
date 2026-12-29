@@ -173,8 +173,8 @@ PR 本文の末尾には `## 待ちと手戻り` を置く。今回は確認者�
 その1行が残る。繰り返す原因は、相談者が `rework-review` で束ねて Issue にする。何を書くかと原因の分類は
 `units/flow-team/docs/ops/workflow.md`「待ちと手戻りを記録し、仕組みへ返す」にある。
 
-`phase-guarantee` を入れたリポでは、#12 の保証の文をテストの直前の `Guarantee:` コメントに写し、書き出した一覧
-`docs/guarantees.md` を同じ PR に入れる。
+`phase-guarantee` を入れたリポでは、#12 の保証の文をテストの直前の `Guarantee:` コメントに写し、
+テストと同じ PR に入れる。
 
 マージの後に問題が出たら、#12 を開き直さず、#12 を本文で指す新しい Issue を立てる。理由は
 `units/flow-team/docs/ops/workflow.md`「派生 Issue」にある。
