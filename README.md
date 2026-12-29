@@ -11,15 +11,18 @@ Documents in this repository linked from this page are in Japanese. External art
 | Without the conventions | With the conventions |
 |---|---|
 | Everyone asks differently, and output never looks the same | Output keeps the same shape when someone else takes over |
+| The agent fills in what the request left out, and nobody can see where it guessed | Provisional choices are recorded in the issue or PR, and only what would hurt if wrong is asked first |
 | Why it was built that way and what was checked stay in one person's head | Agreements and checks stay in the repository as issues, PRs, and guarantees |
 | The agent checks its own work and lets its mistakes through | A verifier in a separate context checks against the agreed promises only |
 | Only documents and human attention stop pushes and merges to main | Hooks block them, and a person presses merge |
 
 ## Why
 
-Once agents are running, the bottleneck moves from writing code to **verification** and **conveying intent**.
+Once agents are running, the time goes not into writing code but into **deciding what to build** and **verification**.
 
-Verification takes time because you have to decide whether to trust what was written. Agents make mistakes confidently, and if left alone they let both errors and destructive operations through. Conveying intent breaks down because the agent infers the conditions you did not state and finishes something that works. Because it works, the gap is easy to miss.
+Even when what to build is not fully decided, the agent guesses the conditions you did not state and finishes something that works. Because it works, the gap is easy to miss. In client work those conditions live where the users work, and asking alone does not bring them out. If you build the wrong thing quickly, the time you gained goes into rebuilding it.
+
+Verification takes time because you have to decide whether to trust what was written. Agents make mistakes confidently, and if left alone they let both errors and destructive operations through. A person who tries to read every diff cannot keep up, and approval becomes a formality.
 
 The code also never records what was promised, who approved it, or what was checked before calling it done. One person can keep that in their head, but it cannot be shared once more people are building, and with a client you also have to track the questions waiting for their answers. Even if you work alone, you are a different reader when you come back to it months later.
 
@@ -38,6 +41,8 @@ Only three things become conventions, the ones an agent cannot get past on its o
 When output has a consistent shape, differences between people show up as differences in substance rather than format, so the output also helps measure where each person stands. [docs/design-philosophy.md](docs/design-philosophy.md) explains the reasons for these three and how records are divided between places.
 
 ## How it works
+
+### Approve the promise first, and let another agent judge
 
 **user** in this README is a role name: the person who decides what to build, approves guarantees and presses merge. When you build as a team, two separate agents join the user: one designs issues (the **consultant**) and one implements from an issue (the **executor**) ([roles.md](units/flow-team/docs/ops/roles.md)). When you build alone, only one agent joins, working in the same session as the user (the **implementer**).
 
@@ -59,7 +64,42 @@ flowchart TD
 
 Thick lines are the user's actions; lines ending in `x` are paths the hooks reject.
 
-In solo, the promise is in the PR description; in team and client, it is in a GitHub issue. The verifier does not get the builder's explanation and judges against the promise only. It runs just before the PR is opened in solo, and right after implementation in team. The user looks at how it feels to use and decides whether to accept anything that departs from the promise. Checking behavior is left to the verifier and the tests.
+In solo, the promise is in the PR description; in team and client, it is in a GitHub issue. The verifier does not get the builder's explanation and judges against the promise only. It runs just before the PR is opened in solo, and right after implementation in team. The verifier works out the expected values of the tests again on its own, and breaks the calculation on purpose to see whether the test fails. Its judgment comes back like this.
+
+| Promise | Judgment | Evidence |
+|---|---|---|
+| Bookings that touch at the boundary are both accepted | Pass | `test_adjacent_accepted`. It failed when `<` in the check was changed to `<=` |
+| A cancelled booking does not count as an overlap | Fail | Booking the same time as a cancelled one returned 409 |
+| The booking screen shows the conflicting booking | Cannot judge | No browser available, so it is left for a person to check |
+
+What remains for the user is how it feels to use, whatever could not be judged, and whether to accept anything that departs from the promise.
+
+### Sort what is undecided into three
+
+If everything is put to a person, the questions get approved unread. If everything is guessed, nobody checks it. Before writing the promise, the agent sorts what is undecided.
+
+| What is undecided | What to do |
+|---|---|
+| A document or the existing code gives grounds | Promise it |
+| No grounds, but easy to fix later if wrong | Build on a provisional choice, and keep it on record as one |
+| No grounds, and it would hurt if wrong (a wrong amount, deleted data that cannot come back) | Ask a person, and do not build that part until there is an answer |
+
+### With a client, separate understanding the customer from building
+
+```mermaid
+flowchart TD
+    Site(["🏢 Where users work"]) -->|watch, ask| Know
+    Know["🔎 Understanding<br/>decide what to build"] -->|requirements| Build
+    Build["🛠️ Building<br/>build and verify"] -->|prototype| Know
+    Build -.->|provisional choices| Client(["👤 Client"])
+    Client -.->|answers| Know
+```
+
+Dotted lines are exchanges with the client, which go on while building continues.
+
+The chores users avoid out of habit and the exceptions no document mentions only come out when you watch them work or let them try something that runs. If the person deciding requirements is also busy checking the implementation, there is no time to pick these up. So that person (the **customer liaison**) is kept apart from building, and working prototypes and questions connect the two sides instead of documents.
+
+[customer.md](units/customer/docs/ops/customer.md) covers how the roles are divided and how to show prototypes.
 
 ## Quick Start
 
@@ -119,7 +159,7 @@ flowchart TD
 ```
 
 - **Workflows**: In this README, `flow-solo` is called solo, `flow-team` is team, and `flow-team` with `flow-client` on top is client. Client builds on team even when one person develops. [docs/task-flows.md](docs/task-flows.md) describes the differences and the signals for switching
-- **`customer`**: Add on top of client when someone on the development side decides requirements and acts as the client's contact (the **customer liaison**). It adds procedures for drawing out requirements from the field and from prototypes, and skills for sending questions to the client and collecting answers
+- **`customer`**: Add on top of client when the development side has a customer liaison. It adds procedures for drawing out requirements from the field and from prototypes, and skills for sending questions to the client and collecting answers
 - **Driving documents**: The documents that drive development during a given phase and are updated throughout it. [docs/lifecycle.md](docs/lifecycle.md) explains when one hands over to the next
 
 ### Add when needed
@@ -134,7 +174,7 @@ Combine with any workflow, or install on their own.
 ## Design Decisions
 
 - **Approve the promises first (Guarantee-Driven Development)**: People approve the guarantees on behavior; the agent writes the tests and the code. If TDD is the discipline of writing tests first, GDD is the discipline of approving promises first. If you decide on the promise afterward, it bends to fit whatever was built ([Zenn: Guarantee-Driven Development](https://zenn.dev/yktsnet/articles/202608-guarantee-driven-development), Japanese)
-- **Separate the role that decides from the role that builds**: In a team, the consultant and the executor work in separate sessions, so the promise is not rewritten to suit the implementation
+- **Do not split agents by job**: Splitting into design, implementation and testing drops the "why" at every handoff. Agents are separated only where carrying the context over does harm: between deciding the promise and building, and between building and judging
 - **Enforce prohibitions with mechanisms**: A prohibition written in a document stops being followed the moment the reader's attention drops. Hooks and deny rules block it, and the rejection message points to the right path
 - **Do not leave deterministic checks to agent review**: An agent's review can judge the same input differently each time
 - **Distribute by copying**: People without the source repository can still reproduce the procedures. Once imported, the units belong to that repository, and changes at the source do not arrive automatically
