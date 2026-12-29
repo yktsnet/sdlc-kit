@@ -63,7 +63,7 @@ Issue の `確認` を1件ずつ、真だと示す出力を自分で取る。リ
 
 - `gh issue view {N} --json body --jq .body | python3 .claude/scripts/guarantees.py match` と
   `python3 .claude/scripts/guarantees.py changed origin/main` を自分で流す。`changed` に出た保証が「変える保証」「廃止する保証」に
-  無く、テストの中身が変わっているなら「否」とする
+  無く、テストの期待値か入力の範囲が変わっているなら「否」とする。準備のコードだけの変更や、テストの後ろへの追加なら「合」とし、そのことを証拠に書く
 - 差分が fixture・helper に触れていれば、それを使う `Guarantee:` 付きのテストが弱くなっていないかを読む
 - 保証の文に訳が添えてあれば、意味が合っているかを見る。食い違えば「否」とする
 
