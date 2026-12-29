@@ -21,8 +21,8 @@ description: 相談者として Issue を設計し、GitHub Issue として draf
    - 動いている実行者とぶつからないかを確かめる。assignee の付いた open な Issue が作業中か PR 待ちである。その Issue の `対象` か PR の差分を、`docs/ops/workflow.md`「並行して動かす」の3つの組に当てる。当たるなら、先の Issue の番号を `待ち` に書き、報告に添える
    - 新たに宣言する保証が契約面（公開 API・CLI・外部から観測可能な振る舞い）なのに裏付けテストが対象に無い場合、素通りしない。報告でテスト欠落として明示し、本 Issue にテストを含めるか・理由を保証節に記録して見送るかを user に確認する
 5. 機密マスク: `docs/ops/branch-and-pr.md`「コミットと PR に載せないもの」に挙げた固有の接続情報を `<PLACEHOLDER>` に置き換える。localhost・開発ポート・リポジトリ相対パスは伏せない
-6. `gh issue create --label draft --title "{タイトル}" --body-file -` で起票する。本文は heredoc で標準入力から渡す
-7. Issue の URL と概要を報告して止まる。user が保証節を承認したら `draft` ラベルを外すよう伝える
+6. 度合いを `docs/ops/workflow.md`「度合いを付ける」に従って1つ決め、`gh issue create --label draft --label "度合い:{値}" --title "{タイトル}" --body-file -` で起票する。本文は heredoc で標準入力から渡す
+7. Issue の URL と概要、付けた度合いとその理由を報告して止まる。user が保証節を承認したら `draft` ラベルを外すよう伝える
    - `## 待ちと手戻り` の節が `なし` でないのに `rework-read` のラベルが無いマージ済みの PR が10本を超えていたら、`rework-review` を回すよう報告に1行添える（`docs/ops/workflow.md`「束ねて Issue にする」）
 
      ```bash
