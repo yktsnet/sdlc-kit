@@ -116,7 +116,7 @@ docs/ops/client.md            何が変わるか、問いの Issue、仮に置�
 ```text
 .claude/skills/qa-send/       問いの Issue から照会の一覧を下書きし、送ったら状態と照会の経路を直す
 .claude/skills/qa-collect/    照会表・議事録・チャットの答えを問いの Issue に写す
-docs/ops/customer.md          担当の分け方、顧客接点、2段のレビュー、FB の渡し方、要件の正本、取り込んだあとにやること
+docs/ops/customer.md          担当の分け方、顧客接点、2段のレビュー、操作チェックリスト、FB の渡し方、要件の正本の凍結と決定、取り込んだあとにやること
 ```
 
 入れる前に読む: [customer.md](customer/docs/ops/customer.md)
