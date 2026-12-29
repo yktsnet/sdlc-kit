@@ -86,8 +86,8 @@ user が見るのは、使い心地と、判定できずに残ったものと、
 
 ```mermaid
 flowchart TD
-    Site(["🏢 利用者の現場"]) -->|見る・聞く| Know
-    Know["🔎 顧客理解<br/>何を作るかを決める"] -->|決まった要件| Build
+    Site(["🏢 現場"]) -->|見る・聞く| Know
+    Know["🔎 顧客理解<br/>要件を決める"] -->|決まった要件| Build
     Build["🛠️ 実装<br/>作って確かめる"] -->|動く試作| Know
     Build -.->|仮に置いた点| Client(["👤 依頼主"])
     Client -.->|答え| Know

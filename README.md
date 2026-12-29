@@ -88,8 +88,8 @@ If everything is put to a person, the questions get approved unread. If everythi
 
 ```mermaid
 flowchart TD
-    Site(["🏢 Where users work"]) -->|watch, ask| Know
-    Know["🔎 Understanding<br/>decide what to build"] -->|requirements| Build
+    Site(["🏢 Users at work"]) -->|watch, ask| Know
+    Know["🔎 Understanding<br/>set requirements"] -->|requirements| Build
     Build["🛠️ Building<br/>build and verify"] -->|prototype| Know
     Build -.->|provisional choices| Client(["👤 Client"])
     Client -.->|answers| Know
