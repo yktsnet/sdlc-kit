@@ -154,6 +154,26 @@ it("treats it as \\"unknown\\" without throwing", () => {});
         code, out = self.run_script("changed", "main")
         self.assertEqual((code, out), (0, ""))
 
+    def test_changed_leaves_out_what_is_accounted_for(self):
+        self.edit("test_app.py", "== 110", "== 100")
+        self.edit("app_test.go", "// Guarantee: IDs are unique.\n", "")
+        change = "- 変える保証:\n  - `Totals include tax.` → `Totals exclude tax.`\n"
+        retire = "- 廃止する保証:\n  - `IDs are unique.`\n"
+        code, out = self.run_script("changed", "--approved", "main", stdin=change)
+        self.assertEqual(code, 1)
+        self.assertNotIn("Totals include tax.", out)
+        self.assertIn("IDs are unique.", out)
+        self.assertEqual(self.run_script("changed", "--approved", "main", stdin=change + retire), (0, ""))
+
+    def test_touched_only_needs_a_reason_and_a_guarantee_that_is_still_there(self):
+        self.edit("test_app.py", "    rate,\n", "    rate=0,\n")
+        said = "- 触れただけの保証:\n  - `Totals include tax.`{}\n"
+        self.assertEqual(self.run_script("changed", "--approved", "main", stdin=said.format(""))[0], 1)
+        reason = said.format("：引数に既定値を足した")
+        self.assertEqual(self.run_script("changed", "--approved", "main", stdin=reason)[0], 0)
+        self.edit("test_app.py", "# Guarantee: Totals include tax.\n", "")
+        self.assertEqual(self.run_script("changed", "--approved", "main", stdin=reason)[0], 1)
+
     def test_match(self):
         section = "\n".join([
             "### 保証",

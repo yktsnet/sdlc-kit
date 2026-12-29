@@ -4,7 +4,7 @@
 
 This repository distributes conventions for developing with AI agents (Claude Code) as units you copy into an existing repository: workflows, safeguards, and documentation standards. With them, a whole team can use a way of working that went well for one person.
 
-These conventions come from the practices developed in one person's environment, [dotfiles-public](https://github.com/yktsnet/dotfiles-public); they are the parts that carry over to team repositories. [mgmt-kit](https://github.com/yktsnet/mgmt-kit) reads the output and records that these conventions produce and uses them for hiring, growth, and reviews.
+[docs/development-approach.md](docs/development-approach.md) explains the thinking behind them: what people decide and what they leave to agents.
 
 Documents in this repository linked from this page are in Japanese. External articles are marked individually.
 
@@ -13,7 +13,7 @@ Documents in this repository linked from this page are in Japanese. External art
 | Everyone asks differently, and output never looks the same | Output keeps the same shape when someone else takes over |
 | The agent fills in what the request left out, and nobody can see where it guessed | Provisional choices are recorded in the issue or PR, and only what would hurt if wrong is asked first |
 | Why it was built that way and what was checked stay in one person's head | Agreements and checks stay in the repository as issues, PRs, and guarantees |
-| The agent checks its own work and lets its mistakes through | A verifier in a separate context checks against the agreed promises only |
+| The agent checks its own work and lets its mistakes through | A verifier in a separate context judges against the agreed promises, and a reviewer looks for bugs the promises do not cover |
 | Only documents and human attention stop pushes and merges to main | Hooks block them, and a person presses merge |
 
 ## Why
@@ -28,25 +28,9 @@ The code also never records what was promised, who approved it, or what was chec
 
 So this kit distributes places and procedures for keeping a record of agreement and verification inside the repository, in a form you choose based on who you build with: alone, as a team, or with a client.
 
-## Principles
-
-Only three things become conventions, the ones an agent cannot get past on its own. For work such as writing code or summarizing a change, asking at the time is enough.
-
-| Principle | What becomes a convention | Main units |
-|---|---|---|
-| **Do not let decisions that need a person get skipped** | Approving guarantees, declaring completion criteria, merging | Workflows, `guards` |
-| **Keep records beyond the session** | Driving documents, issues, guarantees | Driving documents, workflows |
-| **Stay consistent when someone else takes over** | Writing style, branch and PR handling, where things go, daily reports | `doc-style`, `branch-pr`, `daily-report` |
-
-When output has a consistent shape, differences between people show up as differences in substance rather than format, so the output also helps measure where each person stands. [docs/design-philosophy.md](docs/design-philosophy.md) explains the reasons for these three and how records are divided between places.
-
 ## How it works
 
-### Approve the promise first, and let another agent judge
-
-**user** in this README is a role name: the person who decides what to build, approves guarantees and presses merge. When you build as a team, two separate agents join the user: one designs issues (the **consultant**) and one implements from an issue (the **executor**) ([roles.md](units/flow-team/docs/ops/roles.md)). When you build alone, only one agent joins, working in the same session as the user (the **implementer**).
-
-In every workflow, one change reaches main like this.
+In every workflow, one change reaches `main` like this. **user** is a role name: the person who decides what to build, approves the promise, and presses merge.
 
 ```mermaid
 flowchart TD
@@ -54,52 +38,17 @@ flowchart TD
     U([👤 user]) ==>|approves| D
     D --> B[🛠️ Build on a branch]
     B --x|"push・merge"| M
-    B --> Q{🔍 Verifier in<br/>separate context}
-    Q -->|fail| B
-    Q -->|pass| H{👤 Feel and diff}
-    H -->|fix| B
-    H -->|OK| P[📬 PR with evidence]
-    P ==>|👤 merge| M[(🌿 main)]
+    B --> Q{🔍 Verifier, reviewer<br/>separate contexts}
+    Q -->|fix| B
+    Q -->|pass| H{Needs a<br/>decision?}
+    H -->|yes| J([👤 Feel, open decisions])
+    J ==>|fix| B
+    J ==>|OK| P
+    H -->|no| P[📬 PR with evidence]
+    P ==>|"👤 merge"| M[(🌿 main)]
 ```
 
-Thick lines are the user's actions; lines ending in `x` are paths the hooks reject.
-
-In solo, the promise is in the PR description; in team and client, it is in a GitHub issue. The verifier does not get the builder's explanation and judges against the promise only. It runs just before the PR is opened in solo, and right after implementation in team. The verifier works out the expected values of the tests again on its own, and breaks the calculation on purpose to see whether the test fails. Its judgment comes back like this.
-
-| Promise | Judgment | Evidence |
-|---|---|---|
-| Bookings that touch at the boundary are both accepted | Pass | `test_adjacent_accepted`. It failed when `<` in the check was changed to `<=` |
-| A cancelled booking does not count as an overlap | Fail | Booking the same time as a cancelled one returned 409 |
-| The booking screen shows the conflicting booking | Cannot judge | No browser available, so it is left for a person to check |
-
-What remains for the user is how it feels to use, whatever could not be judged, and whether to accept anything that departs from the promise.
-
-### Sort what is undecided into three
-
-If everything is put to a person, the questions get approved unread. If everything is guessed, nobody checks it. Before writing the promise, the agent sorts what is undecided.
-
-| What is undecided | What to do |
-|---|---|
-| A document or the existing code gives grounds | Promise it |
-| No grounds, but easy to fix later if wrong | Build on a provisional choice, and keep it on record as one |
-| No grounds, and it would hurt if wrong (a wrong amount, deleted data that cannot come back) | Ask a person, and do not build that part until there is an answer |
-
-### With a client, separate understanding the customer from building
-
-```mermaid
-flowchart TD
-    Site(["🏢 Users at work"]) -->|watch, ask| Know
-    Know["🔎 Understanding<br/>set requirements"] -->|requirements| Build
-    Build["🛠️ Building<br/>build and verify"] -->|prototype| Know
-    Build -.->|provisional choices| Client(["👤 Client"])
-    Client -.->|answers| Know
-```
-
-Dotted lines are exchanges with the client, which go on while building continues.
-
-The chores users avoid out of habit and the exceptions no document mentions only come out when you watch them work or let them try something that runs. If the person deciding requirements is also busy checking the implementation, there is no time to pick these up. So that person (the **customer liaison**) is kept apart from building, and working prototypes and questions connect the two sides instead of documents.
-
-[customer.md](units/customer/docs/ops/customer.md) covers how the roles are divided and how to show prototypes.
+Thick lines are the user's actions, and lines ending in `x` are paths the hooks reject. The promise is in the PR description when you build alone, and in a GitHub issue when you build as a team.
 
 ## Quick Start
 
@@ -124,7 +73,9 @@ After importing, you work by calling skills in Claude Code. When starting a proj
 > /hand-off
 ```
 
-(The example asks to reject bookings that overlap in time for the same room.) `/work` handles declaration, approval, implementation, and the commit; `/hand-off` handles the verifier's judgment and opening the PR. In team, the consultant's session calls `/issue-draft` to file an issue, and once the user approves it, the executor's session calls `/issue-work <issue number>`.
+(The example asks to reject bookings that overlap in time for the same room.) `/work` handles declaration, approval, implementation, and the commit; `/hand-off` handles the verifier's judgment and opening the PR. If nothing needs the user's decision, such as how a screen feels to use, the agent continues into `/hand-off` without stopping.
+
+In a team, one agent designs issues (the **consultant**) and another implements from an issue (the **executor**). The consultant's session calls `/issue-draft` to file an issue, and once the user approves it, the executor's session calls `/issue-work <issue number>`.
 
 ## Units
 
@@ -173,6 +124,7 @@ Combine with any workflow, or install on their own.
 
 ## Design Decisions
 
+- **Only make conventions for what an agent cannot do on its own**: They cover three things: keeping decisions that need a person from being skipped, keeping records beyond the session, and staying consistent when someone else takes over. For work such as writing code or summarizing a change, asking at the time is enough
 - **Approve the promises first (Guarantee-Driven Development)**: People approve the guarantees on behavior; the agent writes the tests and the code. If TDD is the discipline of writing tests first, GDD is the discipline of approving promises first. If you decide on the promise afterward, it bends to fit whatever was built ([Zenn: Guarantee-Driven Development](https://zenn.dev/yktsnet/articles/202608-guarantee-driven-development), Japanese)
 - **Do not split agents by job**: Splitting into design, implementation and testing drops the "why" at every handoff. Agents are separated only where carrying the context over does harm: between deciding the promise and building, and between building and judging
 - **Enforce prohibitions with mechanisms**: A prohibition written in a document stops being followed the moment the reader's attention drops. Hooks and deny rules block it, and the rejection message points to the right path
@@ -186,17 +138,25 @@ The other rules and the reasons for each are in the "だから守ること" (rul
 - The mechanisms live in Claude Code's `.claude/` (settings deny rules, hooks, skills, subagents). With other agents the documents can still be read, but the blocking and the verifiers do not work
 - Every workflow assumes GitHub PRs and `gh`; team and client also use issues. Other hosting services need the procedures rewritten
 - The `doc-style` standards target documents written in Japanese
-- Things tied to a machine (consistent tooling, rule distribution to every session, and secret mapping tables) cannot be distributed from a team repository, so they are not included. They live in dotfiles-public
+- Things tied to a machine (consistent tooling, rule distribution to every session, and secret mapping tables) cannot be distributed from a team repository, so they are not included. They live in [dotfiles-public](https://github.com/yktsnet/dotfiles-public)
 
 ## Docs
 
 | Document | Contents |
 |---|---|
+| [docs/development-approach.md](docs/development-approach.md) | How this differs from design-document-first development, what people decide and what agents do |
 | [docs/task-flows.md](docs/task-flows.md) | Differences between the three workflows, how to choose, signals for switching |
 | [docs/flows/](docs/flows/) | One feature taken through a full cycle in solo, team, and client |
 | [docs/lifecycle.md](docs/lifecycle.md) | The two driving documents and when they hand over |
 | [docs/design-philosophy.md](docs/design-philosophy.md) | What becomes a convention, where records go, order of adoption, rules to follow |
 | [units/README.md](units/README.md) | Contents of each unit, what to do after importing, adding a unit |
+
+## Related
+
+| Repository | Contents |
+|---|---|
+| [dotfiles-public](https://github.com/yktsnet/dotfiles-public) | The one-person development environment these conventions were taken from |
+| [mgmt-kit](https://github.com/yktsnet/mgmt-kit) | Uses the output and records these conventions produce for hiring, growth, and reviews |
 
 ## License
 

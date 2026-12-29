@@ -1,6 +1,7 @@
 """Run the distributed issue.py against a throwaway repository and a fake gh."""
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -8,6 +9,7 @@ import unittest
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parent.parent / "units/flow-team/.claude/scripts/issue.py"
+GUARANTEES = SCRIPT.parents[3] / "phase-guarantee/.claude/scripts/guarantees.py"
 FAKE_GH = """#!/usr/bin/env python3
 import os, sys
 root = os.environ["FAKE_GH"]
@@ -24,7 +26,7 @@ BODY = "\n".join([
     "対象外: other.py",
     "待ち: #3",
 ])
-PR_BODY = "Closes #5\n\n## 変更内容\nx\n\n## 保証\nなし（理由）\n\n## 静的確認結果\nok\n\n## 待ちと手戻り\nなし\n"
+PR_BODY = "Closes #5\n\n## 変更内容\nx\n\n## 保証\nなし（理由）\n\n## 静的確認結果\nok\n\n## 確認者の判定\n合\n\n## レビューの指摘\nなし\n\n## 待ちと手戻り\nなし\n"
 
 
 class IssueTest(unittest.TestCase):
@@ -66,8 +68,8 @@ class IssueTest(unittest.TestCase):
         (self.gh / f"{number}.json").write_text(json.dumps(
             {"title": "Fix it", "body": body, "state": state, "labels": [{"name": n} for n in labels]}))
 
-    def run_script(self, *args, stdin=""):
-        done = subprocess.run([sys.executable, str(SCRIPT), *args], cwd=self.repo, env=self.env, input=stdin,
+    def run_script(self, *args, stdin="", script=SCRIPT):
+        done = subprocess.run([sys.executable, str(script), *args], cwd=self.repo, env=self.env, input=stdin,
                               capture_output=True, text=True)
         return done.returncode, done.stdout + done.stderr
 
@@ -131,6 +133,35 @@ class IssueTest(unittest.TestCase):
             self.assertIn(line, out)
         self.assertFalse((self.gh / "created").exists())
         self.assertNotIn("issue/5", self.git("ls-remote", "origin"))
+
+    def test_pr_refuses_a_guarantee_changed_without_approval(self):
+        scripts = self.root / "scripts"
+        scripts.mkdir()
+        script = Path(shutil.copy(SCRIPT, scripts))
+        shutil.copy(GUARANTEES, scripts)
+        marked = "# Guarantee: Totals include tax.\ndef test_total():\n    assert total(100) == {}\n"
+        self.git("switch", "-q", "main")
+        self.commit("test_app.py", marked.format(110))
+        self.git("push", "-q", "origin", "main")
+        self.git("switch", "-q", "issue/5-fix-loader")
+        self.git("merge", "-q", "main")
+        self.commit("test_app.py", marked.format(100))
+        body = "対象: test_app.py\n待ち: なし\n"
+        change = "- 変える保証:\n  - `Totals include tax.` → `Totals include tax.`\n"
+        self.issue(5, body)
+        for text in (PR_BODY, PR_BODY + change):
+            code, out = self.run_script("pr", "5", stdin=text, script=script)
+            self.assertEqual(code, 1)
+            self.assertIn("changed without approval", out)
+            self.assertIn("Totals include tax.", out)
+        self.assertFalse((self.gh / "created").exists())
+        self.issue(5, body + change)
+        self.assertEqual(self.run_script("pr", "5", stdin=PR_BODY, script=script)[0], 0)
+
+    def test_both_flows_distribute_the_same_reviewer(self):
+        team = SCRIPT.parents[1] / "agents/code-reviewer.md"
+        solo = SCRIPT.parents[3] / "flow-solo/.claude/agents/code-reviewer.md"
+        self.assertEqual(team.read_text(), solo.read_text())
 
 
 if __name__ == "__main__":

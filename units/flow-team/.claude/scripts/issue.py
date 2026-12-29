@@ -5,7 +5,8 @@
   issue.py scope N    the changed files are exactly the ones the issue lists under 対象
   issue.py pr N       push the branch and open the PR, with the body on stdin
 
-`pr` refuses unless main is merged in, everything is committed, the scope matches and the body is complete.
+`pr` refuses unless main is merged in, everything is committed, the scope matches, the body is complete and,
+where guarantees.py is installed, every existing guarantee the branch touched is accounted for.
 Exit status: 0 the conditions hold, 1 they do not, 2 the command could not run.
 """
 import argparse
@@ -13,8 +14,10 @@ import json
 import re
 import subprocess
 import sys
+from pathlib import Path
 
-SECTIONS = ("変更内容", "保証", "静的確認結果", "待ちと手戻り")
+SECTIONS = ("変更内容", "保証", "静的確認結果", "確認者の判定", "レビューの指摘", "待ちと手戻り")
+GUARANTEES = Path(__file__).with_name("guarantees.py")
 
 
 def run(*args, stdin=None):
@@ -98,6 +101,19 @@ def scope(args):
     return scope_problems(issue(args.number)["body"])
 
 
+def guarantee_problems(issue_body, pr_text):
+    if not GUARANTEES.is_file():
+        return []
+    # Only the issue can approve a change; the PR can only say what was touched without changing
+    said = issue_body + "\n" + re.sub(r"(変える|廃止(する)?)(?=保証)", "", pr_text)
+    done = subprocess.run([sys.executable, str(GUARANTEES), "changed", "--approved"], input=said,
+                          capture_output=True, text=True)
+    if done.returncode > 1:
+        print(done.stderr.strip(), file=sys.stderr)
+        sys.exit(2)
+    return [f"existing guarantees changed without approval:\n{done.stdout.strip()}"] if done.returncode else []
+
+
 def pr(args):
     text = sys.stdin.read().replace("\r", "")
     run("git", "fetch", "--quiet", "origin")
@@ -106,6 +122,7 @@ def pr(args):
     if run("git", "rev-list", "--count", "HEAD..origin/main").strip() != "0":
         problems.append("main has moved: merge origin/main and check again")
     problems += scope_problems(data["body"])
+    problems += guarantee_problems(data["body"], text)
     first = next((line for line in text.splitlines() if line.strip()), "")
     if first.strip() != f"Closes #{args.number}":
         problems.append(f"the body must begin with: Closes #{args.number}")
