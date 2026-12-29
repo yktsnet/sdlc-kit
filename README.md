@@ -34,10 +34,10 @@ In every workflow, one change reaches `main` like this. **user** is a role name:
 
 ```mermaid
 flowchart TD
-    A([🤖 Agent]) -->|writes| D[/"📋 Promise<br/>guarantees・criteria"/]
+    A([🤖 Agent]) -->|writes| D[/"📋 Promise<br/>guarantees, criteria"/]
     U([👤 user]) ==>|approves| D
     D --> B[🛠️ Build on a branch]
-    B --x|"push・merge"| M
+    B --x|"push, merge"| M
     B --> Q{🔍 Verifier, reviewer<br/>separate contexts}
     Q -->|fix| B
     Q -->|pass| H{Needs a<br/>decision?}
@@ -62,18 +62,18 @@ done
 
 This example is the set for a new repository that one person is starting. For a team, replace `flow-solo` with `flow-team`; if the project is already released, replace `phase-mvp` with `phase-guarantee`. The Units section explains which to choose.
 
-After copying, merge the settings snippets, fill in the `<...>` fields, add references in `CLAUDE.md`, and bring the result into `main` through a PR. The steps are in [the "取り込んだあと" (after importing) section of units/README.md](units/README.md#取り込んだあと).
+After copying, merge the settings snippets, fill in the `<...>` fields, add references in `CLAUDE.md`, and bring the result into `main` through a PR. The steps are in [units/README.md](units/README.md#取り込んだあと).
 
 ## Usage
 
 After importing, you work by calling skills in Claude Code. When starting a project, write `PLAN.md` with `/mvp-docs` first. In solo, describe what you want in one line, and the work starts with a declaration of completion criteria.
 
 ```text
-> /work 同じ部屋で時間が重なる予約を受け付けないようにしたい
+> /work Reject bookings that overlap in time for the same room
 > /hand-off
 ```
 
-(The example asks to reject bookings that overlap in time for the same room.) `/work` handles declaration, approval, implementation, and the commit; `/hand-off` handles the verifier's judgment and opening the PR. If nothing needs the user's decision, such as how a screen feels to use, the agent continues into `/hand-off` without stopping.
+`/work` handles declaration, approval, implementation, and the commit; `/hand-off` handles the verifier's judgment and opening the PR. If nothing needs the user's decision, such as how a screen feels to use, the agent continues into `/hand-off` without stopping.
 
 In a team, one agent designs issues (the **consultant**) and another implements from an issue (the **executor**). The consultant's session calls `/issue-draft` to file an issue, and once the user approves it, the executor's session calls `/issue-work <issue number>`.
 
@@ -105,7 +105,7 @@ flowchart TD
     Q3 -->|no| Q4
     CU --> Q4
     T & SO --> Q4{Released?}
-    Q4 -->|not yet| MVP["phase-mvp<br/>PLAN.md・JUDGE.md"]
+    Q4 -->|not yet| MVP["phase-mvp<br/>PLAN.md, JUDGE.md"]
     Q4 -->|yes| G["phase-guarantee<br/>Guarantee: comments"]
 ```
 
@@ -131,7 +131,7 @@ Combine with any workflow, or install on their own.
 - **Do not leave deterministic checks to agent review**: An agent's review can judge the same input differently each time
 - **Distribute by copying**: People without the source repository can still reproduce the procedures. Once imported, the units belong to that repository, and changes at the source do not arrive automatically
 
-The other rules and the reasons for each are in the "だから守ること" (rules to follow) section of docs/design-philosophy.md.
+[docs/design-philosophy.md](docs/design-philosophy.md#だから守ること) covers the other rules and the reasons for each.
 
 ## Scope
 
